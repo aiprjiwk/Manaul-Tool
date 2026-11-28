@@ -9,6 +9,10 @@ echo           ระบบสร้างและบำรุงรักษ�
 echo ======================================================================
 echo.
 
+:: ตรวจสอบหรือกำหนด Port (ค่าเริ่มต้น 8000 สามารถรันเช่น run.bat 8080 ได้)
+set PORT=%1
+if "%PORT%"=="" set PORT=8000
+
 :: 1. ตรวจสอบ Python
 python --version >nul 2>&1
 if %errorlevel% neq 0 (
@@ -20,10 +24,10 @@ if %errorlevel% neq 0 (
 echo [1/3] ตรวจสอบสภาพแวดล้อม Python... OK
 
 :: 2. ตรวจสอบ Package สำคัญ
-python -c "import fastapi, uvicorn, docx, jinja2" >nul 2>&1
+python -c "import fastapi, uvicorn, docx, jinja2, bs4" >nul 2>&1
 if %errorlevel% neq 0 (
-    echo [INFO] กำลังติดตั้ง Package ที่จำเป็น...
-    pip install fastapi uvicorn python-docx pywin32 jinja2 python-multipart
+    echo [INFO] กำลังติดตั้ง Package ที่จำเป็นจาก requirements.txt...
+    pip install -r requirements.txt
 )
 echo [2/3] ตรวจสอบ Dependencies... OK
 
@@ -34,7 +38,7 @@ python -c "from app.parser import ingest_master_manual; ingest_master_manual(for
 echo.
 echo ======================================================================
 echo  [SUCCESS] ระบบพร้อมทำงานแล้ว!
-echo  URL: http://127.0.0.1:8000
+echo  URL: http://127.0.0.1:%PORT%
 echo.
 echo  กำลังเปิดเบราว์เซอร์อัตโนมัติ...
 echo  (หากต้องการปิดโปรแกรม ให้กด Ctrl + C ในหน้าต่างนี้)
@@ -42,8 +46,8 @@ echo ======================================================================
 echo.
 
 :: เปิด Browser อัตโนมัติหลังสตาร์ท 2 วินาที
-start "" http://127.0.0.1:8000
+start "" http://127.0.0.1:%PORT%
 
 :: รัน FastAPI Server พร้อม Auto-reload
-python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+python -m uvicorn app.main:app --host 127.0.0.1 --port %PORT% --reload
 pause
