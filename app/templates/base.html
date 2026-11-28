@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}IWK Manual Generator & CCMS{% endblock %}</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --iwk-navy: #0B192C;
+            --iwk-blue: #005A9C;
+            --iwk-light-blue: #E8F1F8;
+            --iwk-accent: #F39200;
+            --iwk-dark: #1E2022;
+            --iwk-bg: #F4F6F9;
+        }
+        body {
+            font-family: 'Inter', 'IBM Plex Sans Thai', sans-serif;
+            background-color: var(--iwk-bg);
+            color: #333;
+            min-height: 100vh;
+        }
+        .navbar-brand {
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            color: #fff !important;
+        }
+        .badge-iwk {
+            background-color: var(--iwk-blue);
+            color: white;
+        }
+        .sidebar-card {
+            border: none;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            background: #fff;
+        }
+        .nav-pills .nav-link {
+            color: #495057;
+            font-weight: 500;
+            padding: 10px 16px;
+            border-radius: 8px;
+            margin-bottom: 4px;
+            transition: all 0.2s ease;
+        }
+        .nav-pills .nav-link:hover {
+            background-color: #E9ECEF;
+            color: var(--iwk-blue);
+        }
+        .nav-pills .nav-link.active {
+            background-color: var(--iwk-blue);
+            color: #fff;
+            box-shadow: 0 4px 8px rgba(0,90,156,0.25);
+        }
+        .card-custom {
+            border: none;
+            border-radius: 12px;
+            box-shadow: 0 4px 14px rgba(0,0,0,0.05);
+            background: #fff;
+            margin-bottom: 24px;
+        }
+        .card-header-custom {
+            background: #fff;
+            border-bottom: 1px solid #EEF2F6;
+            padding: 16px 20px;
+            border-top-left-radius: 12px !important;
+            border-top-right-radius: 12px !important;
+            font-weight: 600;
+        }
+        .tag-badge {
+            font-size: 0.78rem;
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-weight: 500;
+            margin-right: 4px;
+            margin-bottom: 4px;
+            display: inline-block;
+        }
+        .tag-blue { background-color: #E0E7FF; color: #3730A3; }
+        .tag-indigo { background-color: #EEF2FF; color: #4338CA; }
+        .tag-red { background-color: #FEE2E2; color: #991B1B; }
+        .tag-teal { background-color: #CCFBF1; color: #115E59; }
+        .tag-cyan { background-color: #CFFAFE; color: #155E75; }
+        .tag-sky { background-color: #E0F2FE; color: #0369A1; }
+        .tag-emerald { background-color: #D1FAE5; color: #065F46; }
+        .tag-amber { background-color: #FEF3C7; color: #92400E; }
+        .tag-orange { background-color: #FFEDD5; color: #9A3412; }
+        .tag-rose { background-color: #FFE4E6; color: #9F1239; }
+        .tag-purple { background-color: #F3E8FF; color: #6B21A8; }
+        .tag-violet { background-color: #EDE9FE; color: #5B21B6; }
+        .tag-yellow { background-color: #FEF9C3; color: #854D0E; }
+        .tag-zinc { background-color: #F4F4F5; color: #3F3F46; }
+        .tag-slate { background-color: #F1F5F9; color: #334155; }
+        .tag-lime { background-color: #ECFCCB; color: #3F6212; }
+
+        .btn-iwk {
+            background-color: var(--iwk-blue);
+            color: white;
+            font-weight: 600;
+            border-radius: 8px;
+            padding: 10px 20px;
+            border: none;
+            transition: all 0.2s;
+        }
+        .btn-iwk:hover {
+            background-color: #004578;
+            color: white;
+            box-shadow: 0 4px 10px rgba(0,90,156,0.3);
+        }
+        .btn-iwk-accent {
+            background-color: var(--iwk-accent);
+            color: white;
+            font-weight: 600;
+            border-radius: 8px;
+            padding: 10px 20px;
+            border: none;
+            transition: all 0.2s;
+        }
+        .btn-iwk-accent:hover {
+            background-color: #d67f00;
+            color: white;
+        }
+    </style>
+    {% block head %}{% endblock %}
+</head>
+<body>
+    <!-- Top Header -->
+    <header class="py-2 text-white" style="background-color: var(--iwk-navy); border-bottom: 3px solid var(--iwk-accent);">
+        <div class="container-fluid px-4 d-flex justify-content-between align-items-center">
+            <div class="d-flex align-items-center gap-3">
+                <span class="fs-4 fw-bold tracking-tight text-white">IWK</span>
+                <span class="text-white-50">|</span>
+                <span class="fs-6 fw-semibold text-white">Manual Generator & CCMS Maintenance</span>
+                <span class="badge bg-secondary text-uppercase ms-2" style="font-size: 0.7rem;">v2.0 en</span>
+            </div>
+            <div class="d-flex align-items-center gap-3">
+                <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">
+                    <i class="bi bi-check-circle-fill me-1"></i> Word COM Engine Active
+                </span>
+                <span class="text-white-50 small">Template: IWK_Template_en1 (A4)</span>
+            </div>
+        </div>
+    </header>
+
+    <div class="container-fluid px-4 py-4">
+        <div class="row">
+            <!-- Sidebar Navigation -->
+            <div class="col-lg-2 col-md-3 mb-4">
+                <div class="sidebar-card p-3 sticky-top" style="top: 20px;">
+                    <div class="text-muted small text-uppercase fw-bold px-3 mb-2">เมนูการทำงาน</div>
+                    <ul class="nav nav-pills flex-column">
+                        <li class="nav-item">
+                            <a class="nav-link {% if active_page == 'dashboard' %}active{% endif %}" href="/">
+                                <i class="bi bi-grid-1x2-fill me-2"></i> แดชบอร์ด (Dashboard)
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {% if active_page == 'generate' %}active{% endif %}" href="/generate">
+                                <i class="bi bi-file-earmark-diff-fill me-2"></i> สร้างคู่มือ (Generator)
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {% if active_page == 'modules' %}active{% endif %}" href="/modules">
+                                <i class="bi bi-collection-fill me-2"></i> คลังเนื้อหา (Content CCMS)
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {% if active_page == 'mapping' %}active{% endif %}" href="/mapping">
+                                <i class="bi bi-cloud-arrow-up-fill me-2"></i> นำเข้าไฟล์ (File Mapping)
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {% if active_page == 'standards' %}active{% endif %}" href="/standards">
+                                <i class="bi bi-diagram-3-fill me-2"></i> ผูก Model & มาตรฐาน (Matrix)
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {% if active_page == 'tags' %}active{% endif %}" href="/tags">
+                                <i class="bi bi-tags-fill me-2"></i> จัดการแท็ก (Function Tags)
+                            </a>
+                        </li>
+                    </ul>
+
+                    <hr class="my-3 text-secondary opacity-25">
+
+                    <div class="p-2 rounded bg-light small">
+                        <div class="fw-semibold text-dark mb-1"><i class="bi bi-info-circle text-primary me-1"></i> โครงสร้าง 11 มาตรฐาน</div>
+                        <ul class="list-unstyled text-muted small mb-0" style="font-size: 0.76rem;">
+                            <li>• A4 Template & IWK Styles</li>
+                            <li>• Multilevel Lists (1.4.1)</li>
+                            <li>• Odd-Page Section Breaks</li>
+                            <li>• Odd/Even Blue Box Headers</li>
+                            <li>• Auto TOC & Ctrl+A F9</li>
+                            <li>• Warning / Callout Tables</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main Content Area -->
+            <div class="col-lg-10 col-md-9">
+                {% block content %}{% endblock %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap 5 Bundle JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+
+{% block title %}Tag Management | IWK CCMS{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">จัดการแท็กฟังก์ชันเครื่องจักร (Function Tags)</h3>
+        <p class="text-muted mb-0">แท็กที่ใช้ในการจัดหมวดหมู่และเลือกดึงเนื้อหาตามสเปกเครื่องจักรของลูกค้า</p>
+    </div>
+    <button type="button" class="btn btn-iwk" data-bs-toggle="modal" data-bs-target="#newTagModal">
+        <i class="bi bi-plus-circle me-1"></i> เพิ่มแท็กใหม่
+    </button>
+</div>
+
+<!-- Tags Cards Grouped by Category -->
+<div class="row g-4">
+    {% for cat, tags in tag_categories.items() %}
+    <div class="col-lg-6">
+        <div class="card card-custom h-100">
+            <div class="card-header-custom d-flex justify-content-between align-items-center">
+                <span>
+                    <i class="bi bi-folder-fill text-primary me-2"></i>
+                    <strong>หมวดหมู่: {{ cat }}</strong>
+                </span>
+                <span class="badge bg-light text-dark border">{{ tags|length }} แท็ก</span>
+            </div>
+            <div class="card-body p-0">
+                <ul class="list-group list-group-flush">
+                    {% for t in tags %}
+                    <li class="list-group-item d-flex justify-content-between align-items-center py-3">
+                        <div>
+                            <span class="tag-badge tag-{{ t.color }} fw-semibold fs-6">
+                                {{ t.tag_name }}
+                            </span>
+                            <div class="text-muted small mt-1">{{ t.description or 'ไม่มีคำอธิบาย' }}</div>
+                        </div>
+                        <button type="button" class="btn btn-sm btn-outline-danger" onclick="deleteTag({{ t.id }}, '{{ t.tag_name }}')">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- New Tag Modal -->
+<div class="modal fade" id="newTagModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title"><i class="bi bi-tag-fill me-2"></i> เพิ่ม Function Tag ใหม่</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form onsubmit="handleCreateTag(event)">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">ชื่อแท็ก (Tag Name)</label>
+                        <input type="text" class="form-control" id="newTagName" placeholder="e.g. Closure: Laser Sealing" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">หมวดหมู่ (Category)</label>
+                        <select class="form-select" id="newTagCategory" required>
+                            <option value="Machine Model">Machine Model (รุ่นเครื่องจักร)</option>
+                            <option value="Station">Station (สถานีการทำงาน)</option>
+                            <option value="Tooling / Closure">Tooling / Closure (การปิดผนึกหลอด)</option>
+                            <option value="Controls">Controls (ระบบควบคุม / HMI)</option>
+                            <option value="Options">Options (อุปกรณ์เสริมพิเศษ)</option>
+                            <option value="Safety & Compliance">Safety & Compliance (มาตรฐานความปลอดภัย)</option>
+                            <option value="Maintenance">Maintenance (การบำรุงรักษา)</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">คำอธิบาย (Description)</label>
+                        <input type="text" class="form-control" id="newTagDesc" placeholder="e.g. For automated laser welding station">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">สีของแท็ก (Badge Color)</label>
+                        <select class="form-select" id="newTagColor">
+                            <option value="blue">Blue (น้ำเงิน)</option>
+                            <option value="orange">Orange (ส้ม)</option>
+                            <option value="emerald">Emerald (เขียว)</option>
+                            <option value="amber">Amber (เหลืองทอง)</option>
+                            <option value="rose">Rose (แดง/ชมพู)</option>
+                            <option value="purple">Purple (ม่วง)</option>
+                            <option value="teal">Teal (เขียวหัวเป็ด)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">ยกเลิก</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-save me-1"></i> บันทึกแท็ก
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    async function handleCreateTag(e) {
+        e.preventDefault();
+        const payload = {
+            tag_name: document.getElementById('newTagName').value.trim(),
+            category: document.getElementById('newTagCategory').value,
+            description: document.getElementById('newTagDesc').value.trim(),
+            color: document.getElementById('newTagColor').value
+        };
+
+        try {
+            const res = await fetch('/api/tags', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            if (data.success) {
+                location.reload();
+            } else {
+                alert('เกิดข้อผิดพลาด: ' + (data.error || ''));
+            }
+        } catch (err) {
+            alert('เกิดข้อผิดพลาด: ' + err.message);
+        }
+    }
+
+    async function deleteTag(id, name) {
+        if (!confirm(`คุณต้องการลบแท็ก "${name}" ใช่หรือไม่?`)) return;
+
+        try {
+            const res = await fetch(`/api/tags/${id}`, { method: 'DELETE' });
+            const data = await res.json();
+            if (data.success) {
+                location.reload();
+            } else {
+                alert('เกิดข้อผิดพลาด: ' + (data.error || ''));
+            }
+        } catch (err) {
+            alert('เกิดข้อผิดพลาด: ' + err.message);
+        }
+    }
+</script>
+{% endblock %}

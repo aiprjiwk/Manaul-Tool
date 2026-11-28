@@ -1,0 +1,604 @@
+{% extends "base.html" %}
+
+{% block title %}Model & Standards Matrix | IWK CCMS{% endblock %}
+
+{% block head %}
+<style>
+    .matrix-table-container {
+        max-height: 72vh;
+        overflow-y: auto;
+        border: 1px solid #CBD5E1;
+        border-radius: 8px;
+        background: #fff;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+    }
+    .matrix-table thead th {
+        position: sticky;
+        top: 0;
+        background: #F8FAFC;
+        z-index: 10;
+        border-bottom: 2px solid #CBD5E1;
+        white-space: nowrap;
+        font-size: 0.82rem;
+    }
+    .matrix-table th.model-header {
+        background-color: #EFF6FF;
+        color: #1E40AF;
+        border-left: 2px solid #93C5FD;
+    }
+    .matrix-table th.standard-header {
+        background-color: #ECFDF5;
+        color: #065F46;
+        border-left: 2px solid #A7F3D0;
+    }
+    .matrix-cell {
+        text-align: center;
+        vertical-align: middle;
+        transition: background-color 0.15s;
+    }
+    .matrix-cell:hover {
+        background-color: #F1F5F9;
+    }
+    .matrix-cell input[type="checkbox"] {
+        cursor: pointer;
+        width: 17px;
+        height: 17px;
+    }
+    .row-changed {
+        background-color: #FEF3C7 !important;
+    }
+    .col-action-btn {
+        font-size: 0.65rem;
+        padding: 1px 4px;
+        line-height: 1;
+        border-radius: 3px;
+    }
+    .header-icon-btn {
+        opacity: 0.6;
+        transition: opacity 0.15s;
+        text-decoration: none;
+        padding: 0 2px;
+    }
+    .header-icon-btn:hover {
+        opacity: 1;
+    }
+    .sticky-action-bar {
+        position: sticky;
+        top: 70px;
+        z-index: 85;
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(8px);
+        border-radius: 10px;
+        border: 1px solid #E2E8F0;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Top Header -->
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h3 class="fw-bold mb-1">
+            <i class="bi bi-diagram-3-fill text-primary me-2"></i> ผูก Model & มาตรฐาน (Model & Standards Matrix)
+        </h3>
+        <p class="text-muted mb-0">กำหนดและจับคู่โมดูลเนื้อหากับรุ่นเครื่องจักร (Model) และมาตรฐาน (Standards) ในรูปแบบตาราง Matrix ครบทั้งเล่มในคลิกเดียว</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="/generate" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i> ไปหน้าสร้างคู่มือ
+        </a>
+        <button type="button" class="btn btn-success shadow px-3 fw-bold" id="saveMatrixBtnTop" onclick="saveMatrixData()">
+            <i class="bi bi-floppy-fill me-1"></i> บันทึกการเปลี่ยนแปลง (Save Matrix)
+        </button>
+    </div>
+</div>
+
+<!-- Sticky Quick Filter & Action Bar -->
+<div class="sticky-action-bar p-3 mb-3">
+    <div class="row g-2 align-items-center">
+        <!-- Search -->
+        <div class="col-lg-3 col-md-4">
+            <div class="input-group input-group-sm">
+                <span class="input-group-text bg-light"><i class="bi bi-search"></i></span>
+                <input type="text" class="form-control" id="matrixSearch" placeholder="ค้นหาชื่อหัวข้อ..." onkeyup="filterMatrixTable()">
+            </div>
+        </div>
+
+        <!-- Chapter Filter -->
+        <div class="col-lg-3 col-md-4">
+            <select class="form-select form-select-sm" id="matrixChapterFilter" onchange="filterMatrixTable()">
+                <option value="">-- แสดงทุกบท (1-12) --</option>
+                {% for ch_num, group in chapters.items() %}
+                <option value="{{ ch_num }}">บทที่ {{ ch_num }}: {{ group.title }} ({{ group.modules|length }} โมดูล)</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <!-- Type Filter -->
+        <div class="col-lg-2 col-md-4">
+            <select class="form-select form-select-sm" onchange="window.location.href='/standards?manual_type=' + this.value">
+                {% for t in distinct_types %}
+                <option value="{{ t }}" {% if selected_type == t %}selected{% endif %}>Type: {{ t }}</option>
+                {% endfor %}
+                <option value="all" {% if selected_type == 'all' %}selected{% endif %}>Type: ทั้งหมด (All)</option>
+            </select>
+        </div>
+
+        <!-- Add Column Buttons & Stats -->
+        <div class="col-lg-4 col-md-12 text-lg-end d-flex align-items-center justify-content-lg-end gap-2 flex-wrap">
+            <div class="btn-group btn-group-sm">
+                <button type="button" class="btn btn-outline-primary" onclick="openAddColumnModal('Machine Model')" title="เพิ่มคอลัมน์รุ่นเครื่องจักรใหม่">
+                    <i class="bi bi-plus-circle me-1"></i> เพิ่ม Model
+                </button>
+                <button type="button" class="btn btn-outline-success" onclick="openAddColumnModal('Safety & Compliance')" title="เพิ่มคอลัมน์มาตรฐานใหม่">
+                    <i class="bi bi-plus-circle me-1"></i> เพิ่ม Standard
+                </button>
+            </div>
+            <span class="badge bg-light text-dark border" id="visibleRowsBadge">แสดง {{ modules|length }} โมดูล</span>
+            <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle d-none" id="unsavedBadge">
+                <i class="bi bi-pencil-fill me-1"></i> มีการเปลี่ยนแปลงที่ยังไม่บันทึก
+            </span>
+        </div>
+    </div>
+</div>
+
+<!-- Info Alert with Column Management Tips -->
+<div class="alert alert-info py-2 px-3 small d-flex align-items-center justify-content-between mb-3 rounded-3 border-info-subtle">
+    <div>
+        <i class="bi bi-info-circle-fill me-2 fs-6"></i>
+        <strong>วิธีแก้ไขหัวตาราง:</strong> คุณสามารถคลิกไอคอนดินสอ <i class="bi bi-pencil-square text-primary mx-1"></i> ที่หัวตารางแต่ละคอลัมน์เพื่อ <strong>เปลี่ยนชื่อหัวตารางได้ตามต้องการ</strong> (เช่น เปลี่ยนเป็นชื่อรุ่นสเปกของคุณ หรือชื่อมาตรฐานที่ต้องการ) หรือกดไอคอนถังขยะ <i class="bi bi-trash text-danger mx-1"></i> เพื่อลบคอลัมน์ที่ไม่ใช้ออก
+    </div>
+    <div class="d-none d-md-block">
+        <a href="/tags" class="text-decoration-none fw-bold small text-primary"><i class="bi bi-tags me-1"></i> จัดการแท็กทั้งหมด</a>
+    </div>
+</div>
+
+<!-- Matrix Table Container -->
+<div class="matrix-table-container">
+    <table class="table table-hover table-bordered table-sm align-middle mb-0 matrix-table" id="matrixTable">
+        <thead>
+            <tr>
+                <th class="ps-3" style="width: 60px;">บท</th>
+                <th style="width: 70px;">เลขข้อ</th>
+                <th style="min-width: 280px;">ชื่อหัวข้อโมดูล (Module Title)</th>
+                <th style="width: 80px;" class="text-center" title="ติ๊กเมื่อเป็นเนื้อหาบังคับที่ต้องมีในทุกเล่ม">Mandatory</th>
+
+                <!-- Machine Model Columns -->
+                {% for mt in model_tags %}
+                <th class="model-header text-center" style="min-width: 135px;" id="th_col_{{ mt.id }}">
+                    <div class="d-flex align-items-center justify-content-center gap-1">
+                        <span class="fw-bold" id="header_text_{{ mt.id }}">{{ mt.tag_name }}</span>
+                        <!-- Rename Column Button -->
+                        <button type="button" class="btn btn-sm btn-link p-0 text-primary header-icon-btn" 
+                                onclick="openEditColumnModal({{ mt.id }}, '{{ mt.tag_name|replace('\'', '\\\'') }}', '{{ mt.category }}')" 
+                                title="แก้ไขชื่อหัวตารางนี้">
+                            <i class="bi bi-pencil-square" style="font-size: 0.85rem;"></i>
+                        </button>
+                        <!-- Delete Column Button -->
+                        <button type="button" class="btn btn-sm btn-link p-0 text-danger header-icon-btn" 
+                                onclick="deleteColumnHeader({{ mt.id }}, '{{ mt.tag_name|replace('\'', '\\\'') }}')" 
+                                title="ลบคอลัมน์นี้ออกจากตาราง">
+                            <i class="bi bi-trash" style="font-size: 0.85rem;"></i>
+                        </button>
+                    </div>
+                    <div class="d-flex justify-content-center gap-1 mt-1">
+                        <button type="button" class="btn btn-outline-primary col-action-btn" onclick="toggleMatrixColumn('{{ mt.tag_name }}', true)" title="เลือกทั้งหมดในคอลัมน์">ทุกแถว</button>
+                        <button type="button" class="btn btn-outline-secondary col-action-btn" onclick="toggleMatrixColumn('{{ mt.tag_name }}', false)" title="ล้างทั้งหมดในคอลัมน์">ล้าง</button>
+                    </div>
+                </th>
+                {% endfor %}
+
+                <!-- Standard / Compliance Columns -->
+                {% for st in standard_tags %}
+                <th class="standard-header text-center" style="min-width: 145px;" id="th_col_{{ st.id }}">
+                    <div class="d-flex align-items-center justify-content-center gap-1">
+                        <span class="fw-bold" id="header_text_{{ st.id }}">{{ st.tag_name }}</span>
+                        <!-- Rename Column Button -->
+                        <button type="button" class="btn btn-sm btn-link p-0 text-success header-icon-btn" 
+                                onclick="openEditColumnModal({{ st.id }}, '{{ st.tag_name|replace('\'', '\\\'') }}', '{{ st.category }}')" 
+                                title="แก้ไขชื่อหัวตารางนี้">
+                            <i class="bi bi-pencil-square" style="font-size: 0.85rem;"></i>
+                        </button>
+                        <!-- Delete Column Button -->
+                        <button type="button" class="btn btn-sm btn-link p-0 text-danger header-icon-btn" 
+                                onclick="deleteColumnHeader({{ st.id }}, '{{ st.tag_name|replace('\'', '\\\'') }}')" 
+                                title="ลบคอลัมน์นี้ออกจากตาราง">
+                            <i class="bi bi-trash" style="font-size: 0.85rem;"></i>
+                        </button>
+                    </div>
+                    <div class="d-flex justify-content-center gap-1 mt-1">
+                        <button type="button" class="btn btn-outline-success col-action-btn" onclick="toggleMatrixColumn('{{ st.tag_name }}', true)" title="เลือกทั้งหมดในคอลัมน์">ทุกแถว</button>
+                        <button type="button" class="btn btn-outline-secondary col-action-btn" onclick="toggleMatrixColumn('{{ st.tag_name }}', false)" title="ล้างทั้งหมดในคอลัมน์">ล้าง</button>
+                    </div>
+                </th>
+                {% endfor %}
+
+                <th style="min-width: 180px;">แท็กอื่นๆ ที่ผูกอยู่</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for m in modules %}
+            <tr class="matrix-row" id="matrix_row_{{ m.id }}" data-id="{{ m.id }}" data-chapter="{{ m.chapter_num }}" data-title="{{ m.title|lower }}">
+                <td class="ps-3 fw-bold text-secondary">Ch {{ m.chapter_num }}</td>
+                <td class="font-monospace fw-semibold {% if m.heading_level == 1 %}text-primary{% else %}text-dark{% endif %}">
+                    {{ m.section_num }}
+                </td>
+                <td>
+                    <div class="fw-semibold {% if m.heading_level == 1 %}text-primary fs-6{% elif m.heading_level == 2 %}text-dark{% else %}text-secondary{% endif %}">
+                        {% if m.heading_level == 3 %}&nbsp;&nbsp;↳ {% elif m.heading_level == 2 %}&nbsp;• {% endif %}
+                        {{ m.title }}
+                    </div>
+                    <div class="text-muted small text-truncate" style="max-width: 320px;">
+                        {{ m.content_preview }}
+                    </div>
+                </td>
+
+                <!-- Mandatory Checkbox -->
+                <td class="matrix-cell">
+                    <input type="checkbox" class="form-check-input matrix-mandatory-cb" 
+                           id="mand_{{ m.id }}" 
+                           {% if m.is_mandatory %}checked{% endif %}
+                           onchange="markRowChanged({{ m.id }})">
+                </td>
+
+                <!-- Model Columns -->
+                {% for mt in model_tags %}
+                <td class="matrix-cell">
+                    <input type="checkbox" class="form-check-input matrix-tag-cb matrix-col-{{ mt.tag_name|replace(' ', '_')|replace(':', '_')|replace('/', '_') }}" 
+                           data-tag="{{ mt.tag_name }}" 
+                           {% if mt.tag_name in m.tags %}checked{% endif %}
+                           onchange="markRowChanged({{ m.id }})">
+                </td>
+                {% endfor %}
+
+                <!-- Standard Columns -->
+                {% for st in standard_tags %}
+                <td class="matrix-cell">
+                    <input type="checkbox" class="form-check-input matrix-tag-cb matrix-col-{{ st.tag_name|replace(' ', '_')|replace(':', '_')|replace('/', '_') }}" 
+                           data-tag="{{ st.tag_name }}" 
+                           {% if st.tag_name in m.tags %}checked{% endif %}
+                           onchange="markRowChanged({{ m.id }})">
+                </td>
+                {% endfor %}
+
+                <!-- Other Tags -->
+                <td>
+                    {% set other_tags = [] %}
+                    {% for t in m.tags %}
+                        {% if not t.startswith('Model:') and not t.startswith('Standard:') and not t.startswith('Safety:') %}
+                            <span class="tag-badge tag-slate" style="font-size: 0.7rem;">{{ t }}</span>
+                        {% endif %}
+                    {% endfor %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<!-- Floating Bottom Bar when changed -->
+<div class="position-fixed bottom-0 start-50 translate-middle-x p-3 d-none" id="floatingSaveBar" style="z-index: 1050;">
+    <div class="bg-dark text-white px-4 py-3 rounded-pill shadow-lg d-flex align-items-center gap-3">
+        <span><i class="bi bi-exclamation-circle-fill text-warning me-1"></i> มีรายการที่แก้ไขแต่ยังไม่ได้บันทึก</span>
+        <button type="button" class="btn btn-success btn-sm rounded-pill px-3 fw-bold" onclick="saveMatrixData()">
+            <i class="bi bi-floppy-fill me-1"></i> บันทึกข้อมูล Matrix ทันที
+        </button>
+    </div>
+</div>
+
+<!-- ======================================================== -->
+<!-- Modal: แก้ไขชื่อหัวตาราง (Edit Column Header Modal)         -->
+<!-- ======================================================== -->
+<div class="modal fade" id="editColumnModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title"><i class="bi bi-pencil-square me-2"></i> แก้ไขชื่อหัวตาราง</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form onsubmit="handleSaveColumnHeader(event)">
+                <div class="modal-body">
+                    <input type="hidden" id="editColTagId">
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">ชื่อเดิม:</label>
+                        <div class="form-control bg-light text-muted small" id="editColOldName"></div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">ชื่อหัวตารางใหม่ (New Column Name):</label>
+                        <input type="text" class="form-control" id="editColNewName" placeholder="ระบุชื่อที่ต้องการ เช่น Model: FP 10 หรือ Standard: ISO/CE" required>
+                        <div class="form-text small text-muted">
+                            ระบบจะเปลี่ยนชื่อหัวตาราง และอัปเดตแท็กของทุกโมดูลที่ผูกอยู่ให้อัตโนมัติ
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">หมวดหมู่ (Category):</label>
+                        <select class="form-select" id="editColCategory">
+                            <option value="Machine Model">Machine Model (รุ่นเครื่องจักร)</option>
+                            <option value="Safety & Compliance">Safety & Compliance (มาตรฐานความปลอดภัย)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">ยกเลิก</button>
+                    <button type="submit" class="btn btn-primary fw-bold" id="btnSaveHeaderSubmit">
+                        <i class="bi bi-check2-circle me-1"></i> บันทึกชื่อหัวตาราง
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ======================================================== -->
+<!-- Modal: เพิ่มคอลัมน์ใหม่ (Add New Column Modal)               -->
+<!-- ======================================================== -->
+<div class="modal fade" id="addColumnModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title"><i class="bi bi-plus-circle me-2"></i> เพิ่มหัวตารางใหม่ใน Matrix</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form onsubmit="handleAddColumn(event)">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">ชื่อหัวตารางใหม่ (Column Name):</label>
+                        <input type="text" class="form-control" id="addColName" placeholder="เช่น Model: FP 10 หรือ Standard: ISO 13849" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">ประเภทคอลัมน์ (Column Type):</label>
+                        <select class="form-select" id="addColCategory" required>
+                            <option value="Machine Model">Machine Model (รุ่นเครื่องจักร - คอลัมน์สีฟ้า)</option>
+                            <option value="Safety & Compliance">Safety & Compliance (มาตรฐานความปลอดภัย - คอลัมน์สีเขียว)</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">คำอธิบายเพิ่มเติม:</label>
+                        <input type="text" class="form-control" id="addColDesc" placeholder="คำอธิบายสเปกเครื่อง หรือขอบเขตมาตรฐาน">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">ยกเลิก</button>
+                    <button type="submit" class="btn btn-success fw-bold" id="btnAddHeaderSubmit">
+                        <i class="bi bi-plus-lg me-1"></i> เพิ่มคอลัมน์ทันที
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const changedRows = new Set();
+
+    function markRowChanged(modId) {
+        changedRows.add(modId);
+        const row = document.getElementById(`matrix_row_${modId}`);
+        if (row) {
+            row.classList.add('row-changed');
+        }
+        document.getElementById('unsavedBadge').classList.remove('d-none');
+        document.getElementById('floatingSaveBar').classList.remove('d-none');
+    }
+
+    function toggleMatrixColumn(tagName, check) {
+        const safeClass = tagName.replace(/ /g, '_').replace(/:/g, '_').replace(/\//g, '_');
+        document.querySelectorAll(`.matrix-col-${safeClass}`).forEach(cb => {
+            const row = cb.closest('tr');
+            if (row && row.style.display !== 'none') {
+                if (cb.checked !== check) {
+                    cb.checked = check;
+                    const modId = parseInt(row.getAttribute('data-id'));
+                    if (modId) markRowChanged(modId);
+                }
+            }
+        });
+    }
+
+    function filterMatrixTable() {
+        const search = document.getElementById('matrixSearch').value.toLowerCase().trim();
+        const ch = document.getElementById('matrixChapterFilter').value;
+
+        let visible = 0;
+        document.querySelectorAll('.matrix-row').forEach(row => {
+            const title = row.getAttribute('data-title') || '';
+            const rowCh = row.getAttribute('data-chapter') || '';
+
+            const matchSearch = !search || title.includes(search);
+            const matchCh = !ch || rowCh === ch;
+
+            if (matchSearch && matchCh) {
+                row.style.display = '';
+                visible++;
+            } else {
+                row.style.display = 'none';
+            }
+        });
+
+        document.getElementById('visibleRowsBadge').textContent = `แสดง ${visible} โมดูล`;
+    }
+
+    async function saveMatrixData() {
+        const updates = [];
+        const targetIds = changedRows.size > 0 ? Array.from(changedRows) : Array.from(document.querySelectorAll('.matrix-row')).map(r => parseInt(r.getAttribute('data-id')));
+
+        targetIds.forEach(modId => {
+            const row = document.getElementById(`matrix_row_${modId}`);
+            if (!row) return;
+
+            const isMandatory = row.querySelector('.matrix-mandatory-cb') ? row.querySelector('.matrix-mandatory-cb').checked : false;
+            
+            // Gather all checked tags
+            const tags = [];
+            row.querySelectorAll('.matrix-tag-cb:checked').forEach(cb => {
+                const t = cb.getAttribute('data-tag');
+                if (t) tags.push(t);
+            });
+
+            // Keep other existing non-matrix tags
+            row.querySelectorAll('.tag-badge').forEach(badge => {
+                const t = badge.textContent.trim();
+                if (t && !tags.includes(t)) tags.push(t);
+            });
+
+            updates.push({
+                id: modId,
+                tags: tags,
+                is_mandatory: isMandatory
+            });
+        });
+
+        if (updates.length === 0) {
+            alert('ไม่มีข้อมูลที่เปลี่ยนแปลง');
+            return;
+        }
+
+        const saveBtn = document.getElementById('saveMatrixBtnTop');
+        const originalHtml = saveBtn.innerHTML;
+        saveBtn.disabled = true;
+        saveBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> กำลังบันทึก...';
+
+        try {
+            const res = await fetch('/api/matrix/save', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ updates: updates })
+            });
+
+            const data = await res.json();
+            if (data.success) {
+                changedRows.clear();
+                document.querySelectorAll('.row-changed').forEach(r => r.classList.remove('row-changed'));
+                document.getElementById('unsavedBadge').classList.add('d-none');
+                document.getElementById('floatingSaveBar').classList.add('d-none');
+                alert(`บันทึกข้อมูลสำเร็จ! อัปเดตการผูก Model & มาตรฐานแล้ว ${data.count} โมดูล`);
+            } else {
+                alert('เกิดข้อผิดพลาดในการบันทึก: ' + (data.error || ''));
+            }
+        } catch (err) {
+            alert('เกิดข้อผิดพลาดในการเชื่อมต่อ: ' + err.message);
+        } finally {
+            saveBtn.disabled = false;
+            saveBtn.innerHTML = originalHtml;
+        }
+    }
+
+    // ========================================================
+    // COLUMN HEADER EDIT & MANAGEMENT LOGIC
+    // ========================================================
+    function openEditColumnModal(tagId, tagName, category) {
+        document.getElementById('editColTagId').value = tagId;
+        document.getElementById('editColOldName').textContent = tagName;
+        document.getElementById('editColNewName').value = tagName;
+        if (category) {
+            document.getElementById('editColCategory').value = category;
+        }
+        const modal = new bootstrap.Modal(document.getElementById('editColumnModal'));
+        modal.show();
+    }
+
+    async function handleSaveColumnHeader(event) {
+        event.preventDefault();
+        const tagId = document.getElementById('editColTagId').value;
+        const newName = document.getElementById('editColNewName').value.trim();
+        const category = document.getElementById('editColCategory').value;
+
+        if (!newName) return;
+
+        const btn = document.getElementById('btnSaveHeaderSubmit');
+        btn.disabled = true;
+
+        try {
+            const res = await fetch(`/api/tags/${tagId}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    tag_name: newName,
+                    category: category
+                })
+            });
+
+            const data = await res.json();
+            if (data.success) {
+                bootstrap.Modal.getInstance(document.getElementById('editColumnModal')).hide();
+                alert(`เปลี่ยนชื่อหัวตารางเป็น "${newName}" เรียบร้อยแล้ว!`);
+                location.reload();
+            } else {
+                alert('เกิดข้อผิดพลาด: ' + (data.error || 'ไม่สามารถแก้ไขได้'));
+            }
+        } catch (err) {
+            alert('เกิดข้อผิดพลาด: ' + err.message);
+        } finally {
+            btn.disabled = false;
+        }
+    }
+
+    function openAddColumnModal(category) {
+        document.getElementById('addColName').value = category === 'Machine Model' ? 'Model: ' : 'Standard: ';
+        document.getElementById('addColCategory').value = category;
+        document.getElementById('addColDesc').value = '';
+        const modal = new bootstrap.Modal(document.getElementById('addColumnModal'));
+        modal.show();
+    }
+
+    async function handleAddColumn(event) {
+        event.preventDefault();
+        const name = document.getElementById('addColName').value.trim();
+        const category = document.getElementById('addColCategory').value;
+        const desc = document.getElementById('addColDesc').value.trim();
+
+        if (!name) return;
+
+        const btn = document.getElementById('btnAddHeaderSubmit');
+        btn.disabled = true;
+
+        try {
+            const res = await fetch('/api/tags', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    tag_name: name,
+                    category: category,
+                    description: desc,
+                    color: category === 'Machine Model' ? 'blue' : 'emerald'
+                })
+            });
+
+            const data = await res.json();
+            if (data.success) {
+                bootstrap.Modal.getInstance(document.getElementById('addColumnModal')).hide();
+                alert(`เพิ่มคอลัมน์ "${name}" ในตาราง Matrix สำเร็จ!`);
+                location.reload();
+            } else {
+                alert('เกิดข้อผิดพลาด: ' + (data.error || 'ไม่สามารถเพิ่มได้'));
+            }
+        } catch (err) {
+            alert('เกิดข้อผิดพลาด: ' + err.message);
+        } finally {
+            btn.disabled = false;
+        }
+    }
+
+    async function deleteColumnHeader(tagId, tagName) {
+        if (!confirm(`คุณต้องการลบคอลัมน์ "${tagName}" ออกจากตาราง Matrix ใช่หรือไม่?\n\n(หากลบ คอลัมน์นี้จะหายไปจากตารางและแท็กนี้จะถูกปลดออกจากทุกโมดูล)`)) {
+            return;
+        }
+
+        try {
+            const res = await fetch(`/api/tags/${tagId}`, { method: 'DELETE' });
+            const data = await res.json();
+            if (data.success) {
+                alert(`ลบคอลัมน์ "${tagName}" เรียบร้อยแล้ว`);
+                location.reload();
+            } else {
+                alert('เกิดข้อผิดพลาด: ' + (data.error || ''));
+            }
+        } catch (err) {
+            alert('เกิดข้อผิดพลาด: ' + err.message);
+        }
+    }
+</script>
+{% endblock %}

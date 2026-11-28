@@ -1,0 +1,1307 @@
+{% extends "base.html" %}
+
+{% block title %}Manual Generator | IWK Operating Manual CCMS{% endblock %}
+
+{% block head %}
+<style>
+    /* Top Metadata Card */
+    .top-meta-card {
+        border-radius: 12px;
+        border: 1px solid #E2E8F0;
+        background: #fff;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    }
+
+    /* Word Navigation Pane Styling */
+    .nav-pane-card {
+        border-radius: 10px;
+        border: 1px solid #CBD5E1;
+        background: #fff;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+    }
+    .nav-pane-header {
+        background-color: #F8FAFC;
+        padding: 10px 14px;
+        border-bottom: 1px solid #E2E8F0;
+        border-top-left-radius: 10px;
+        border-top-right-radius: 10px;
+    }
+    .nav-tree-container {
+        max-height: 520px;
+        overflow-y: auto;
+        overflow-x: hidden;
+        background: #fff;
+        font-size: 0.86rem;
+    }
+    .nav-tree-node {
+        padding: 5px 8px;
+        display: flex;
+        align-items: center;
+        border-radius: 4px;
+        cursor: pointer;
+        user-select: none;
+        transition: background 0.12s;
+        line-height: 1.35;
+        position: relative;
+    }
+    .nav-tree-node:hover {
+        background-color: #F1F5F9;
+    }
+    .nav-tree-node:hover .nav-edit-btn {
+        opacity: 1;
+    }
+    .nav-tree-node.active {
+        background-color: #E2E8F0;
+        font-weight: 600;
+    }
+    .nav-arrow {
+        width: 18px;
+        height: 18px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        color: #475569;
+        font-size: 0.75rem;
+        transition: transform 0.15s ease;
+    }
+    .nav-arrow:hover {
+        color: #0F172A;
+    }
+    .nav-arrow.collapsed {
+        transform: rotate(-90deg);
+    }
+    .nav-arrow-placeholder {
+        width: 18px;
+        height: 18px;
+        display: inline-block;
+    }
+    .nav-sec-num {
+        font-family: 'Consolas', 'Courier New', monospace;
+        font-weight: 700;
+        color: var(--iwk-blue);
+        margin-right: 6px !important;
+        display: inline-block;
+        white-space: nowrap;
+        flex-shrink: 0;
+        font-variant-numeric: tabular-nums;
+    }
+    /* Fixed min-widths by level so same-level titles align at the exact same vertical column */
+    .nav-level-1 .nav-sec-num { min-width: 24px; }
+    .nav-level-2 .nav-sec-num { min-width: 40px; }
+    .nav-level-3 .nav-sec-num { min-width: 56px; }
+    .nav-level-4 .nav-sec-num { min-width: 72px; }
+
+    .module-sec-num {
+        display: inline-block;
+        min-width: 52px;
+        font-variant-numeric: tabular-nums;
+    }
+    .nav-action-group {
+        opacity: 0;
+        transition: opacity 0.15s;
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        margin-left: auto;
+    }
+    .nav-tree-node:hover .nav-action-group {
+        opacity: 1;
+    }
+    .nav-move-btn {
+        padding: 0 3px;
+        font-size: 0.72rem;
+        line-height: 1;
+        color: #64748B;
+        text-decoration: none;
+    }
+    .nav-move-btn:hover {
+        color: var(--iwk-blue);
+    }
+    .nav-edit-btn {
+        padding: 1px 5px;
+        font-size: 0.75rem;
+    }
+
+    /* Indentations by Level */
+    .nav-level-1 { padding-left: 6px; font-weight: 600; font-size: 0.9rem; }
+    .nav-level-2 { padding-left: 24px; }
+    .nav-level-3 { padding-left: 44px; }
+    .nav-level-4 { padding-left: 64px; }
+
+    /* Sticky Sidebar */
+    .sticky-sidebar {
+        position: sticky;
+        top: 20px;
+        z-index: 90;
+    }
+
+    /* Chapter Card in Main View */
+    .chapter-card {
+        border-radius: 8px;
+        border: 1px solid #E2E8F0;
+        margin-bottom: 12px;
+        background: #fff;
+        transition: all 0.2s;
+    }
+    .chapter-card.highlight-chapter {
+        border: 2px solid var(--iwk-blue);
+        box-shadow: 0 0 12px rgba(0, 90, 156, 0.25);
+    }
+    .chapter-header {
+        background-color: #F8FAFC;
+        padding: 12px 16px;
+        border-bottom: 1px solid #E2E8F0;
+        cursor: pointer;
+        user-select: none;
+    }
+    .chapter-header:hover {
+        background-color: #F1F5F9;
+    }
+    .module-item {
+        padding: 10px 16px;
+        border-bottom: 1px solid #F1F5F9;
+        transition: background 0.15s;
+    }
+    .module-item:hover {
+        background-color: #FAFAFA;
+    }
+    .module-item.highlight-row {
+        background-color: #EFF6FF !important;
+        border-left: 3px solid var(--iwk-blue);
+    }
+    .tag-filter-btn {
+        cursor: pointer;
+        transition: all 0.2s;
+        border: 1px solid #CBD5E1;
+        background: #fff;
+        padding: 4px 10px;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        display: inline-block;
+        margin: 3px;
+    }
+    .tag-filter-btn.active {
+        background-color: var(--iwk-blue);
+        color: white;
+        border-color: var(--iwk-blue);
+    }
+
+    /* Word Editor Canvas Styling */
+    .word-a4-sheet {
+        background-color: #ffffff;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.12);
+        border: 1px solid #CBD5E1;
+        border-radius: 4px;
+        padding: 45px 55px;
+        min-height: 540px;
+        outline: none;
+        font-family: 'Arial Unicode MS', 'Segoe UI', Arial, sans-serif;
+        font-size: 10.5pt;
+        line-height: 1.6;
+        color: #1E293B;
+    }
+    .word-a4-sheet p {
+        margin-bottom: 10px;
+    }
+    .word-a4-sheet h2, .word-a4-sheet h3, .word-a4-sheet h4 {
+        color: var(--iwk-blue);
+        font-weight: 700;
+        margin-top: 14px;
+        margin-bottom: 8px;
+    }
+    .word-a4-sheet table {
+        width: 100%;
+        margin-bottom: 14px;
+        border-collapse: collapse;
+    }
+    .word-a4-sheet table td, .word-a4-sheet table th {
+        border: 1px solid #CBD5E1;
+        padding: 6px 10px;
+        font-size: 0.95rem;
+    }
+    .word-a4-sheet table th {
+        background-color: #F1F5F9;
+        font-weight: 600;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Top Header Actions -->
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h3 class="fw-bold mb-1">สร้างคู่มือการใช้งาน (Manual Generator)</h3>
+        <p class="text-muted mb-0">คลิกที่หัวข้อเพื่อเปิดหน้าต่างแก้ไขเนื้อหาเหมือนใน Word หรือเลือกฟังก์ชันเพื่อสร้างเล่ม</p>
+    </div>
+    <div class="d-flex gap-2">
+        <button type="button" class="btn btn-outline-secondary btn-sm" onclick="selectAllModules(true)">
+            <i class="bi bi-check-all me-1"></i> เลือกทั้งหมด
+        </button>
+        <button type="button" class="btn btn-outline-primary btn-sm" onclick="selectMandatoryOnly()">
+            <i class="bi bi-shield-check me-1"></i> เฉพาะส่วนบังคับ (Mandatory)
+        </button>
+        <button type="button" class="btn btn-outline-danger btn-sm" onclick="selectAllModules(false)">
+            <i class="bi bi-x-circle me-1"></i> ล้างการเลือก
+        </button>
+    </div>
+</div>
+
+<form id="generateForm" onsubmit="handleGenerate(event)">
+    <!-- 1. Top Section: ข้อมูลหน้าปกและท้ายกระดาษ (Cover & Header/Footer Information) -->
+    <div class="top-meta-card p-3 mb-4">
+        <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3 flex-wrap gap-2">
+            <div class="d-flex align-items-center gap-3 flex-wrap">
+                <span class="fw-bold text-primary">
+                    <i class="bi bi-card-text me-2"></i> ข้อมูลหน้าปกและท้ายกระดาษ
+                </span>
+                <!-- Type Selector -->
+                <div class="d-flex align-items-center gap-2 bg-light px-2 py-1 rounded border">
+                    <span class="small fw-bold text-dark"><i class="bi bi-folder-check text-primary me-1"></i> ประเภทคู่มือ (Type):</span>
+                    <select class="form-select form-select-sm" style="width: auto; font-weight: 600;" id="manualTypeFilter" onchange="handleManualTypeChange(this.value)">
+                        {% for t in distinct_types %}
+                        <option value="{{ t }}" {% if selected_type == t %}selected{% endif %}>{{ t }}</option>
+                        {% endfor %}
+                        <option value="all" {% if selected_type == 'all' %}selected{% endif %}>ทั้งหมด (All Types)</option>
+                    </select>
+                </div>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <span class="badge bg-success-subtle text-success border border-success-subtle py-1 px-2" title="การสร้างเล่มคู่มือจะดึงเนื้อหาไปสร้างไฟล์ใหม่ที่ data/output/ โดยไม่มีการแก้ไขหรือลบเนื้อหาต้นฉบับในคลัง CCMS">
+                    <i class="bi bi-shield-check me-1"></i> ปลอดภัย: ไม่กระทบคลังเนื้อหา CCMS
+                </span>
+                <span class="badge bg-light text-muted border small d-none d-md-inline">ส่งต่อไปยัง Template & Cover Table</span>
+            </div>
+        </div>
+        <div class="row g-3">
+            <div class="col-lg-3 col-md-6">
+                <label class="form-label small fw-bold mb-1 text-secondary">ชื่อลูกค้า (Customer)</label>
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-light"><i class="bi bi-building"></i></span>
+                    <input type="text" class="form-control" id="customer_name" name="customer_name" value="{{ default_customer or 'Customer, XX' }}" required>
+                </div>
+            </div>
+            <div class="col-lg-2 col-md-3 col-6">
+                <label class="form-label small fw-bold mb-1 text-secondary">Order No.</label>
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-light"><i class="bi bi-hash"></i></span>
+                    <input type="text" class="form-control" id="order_no" name="order_no" value="{{ default_order or '55963' }}" required>
+                </div>
+            </div>
+            <div class="col-lg-2 col-md-3 col-6">
+                <label class="form-label small fw-bold mb-1 text-secondary">Serial No.</label>
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-light"><i class="bi bi-upc"></i></span>
+                    <input type="text" class="form-control" id="serial_no" name="serial_no" value="{{ default_serial or '305' }}" required>
+                </div>
+            </div>
+            <div class="col-lg-2 col-md-4 col-6">
+                <label class="form-label small fw-bold mb-1 text-secondary">รุ่นเครื่องจักร (Machine Type)</label>
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-light"><i class="bi bi-gear"></i></span>
+                    <input type="text" class="form-control" id="machine_model" name="machine_model" value="{{ default_model or 'IWK FP 10' }}" required>
+                </div>
+            </div>
+            <div class="col-lg-1 col-md-4 col-6">
+                <label class="form-label small fw-bold mb-1 text-secondary">Doc Ver.</label>
+                <input type="text" class="form-control form-control-sm text-center" id="doc_version" name="doc_version" value="2.0" required>
+            </div>
+            <div class="col-lg-2 col-md-4 col-12">
+                <label class="form-label small fw-bold mb-1 text-secondary">ปีที่ผลิต (Year)</label>
+                <input type="text" class="form-control form-control-sm" id="year_manufacture" name="year_manufacture" value="2026" required>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main 2-Column Layout -->
+    <div class="row g-4">
+        <!-- Left: Word-Style Navigation Pane -->
+        <div class="col-lg-4">
+            <div class="sticky-sidebar">
+                <!-- Word Navigation Pane Card -->
+                <div class="nav-pane-card mb-3">
+                    <div class="nav-pane-header d-flex justify-content-between align-items-center">
+                        <div class="fw-bold text-dark fs-6">
+                            <i class="bi bi-compass-fill text-primary me-1"></i> Navigation
+                        </div>
+                        <div class="d-flex gap-1">
+                            <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size: 0.72rem;" onclick="expandAllNavTree(true)" title="กางทั้งหมด (Expand All)">
+                                <i class="bi bi-chevron-bar-expand"></i> กาง
+                            </button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size: 0.72rem;" onclick="expandAllNavTree(false)" title="ย่อทั้งหมด (Collapse All)">
+                                <i class="bi bi-chevron-bar-contract"></i> ย่อ
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="p-2 border-bottom bg-light">
+                        <!-- Search Box (Exact Word Navigation Style) -->
+                        <div class="input-group input-group-sm mb-2">
+                            <input type="text" class="form-control" id="navSearchInput" placeholder="Search document (ค้นหาหัวข้อ...)" onkeyup="filterNavTree()">
+                            <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
+                        </div>
+                        <!-- Navigation Tabs Bar -->
+                        <div class="d-flex justify-content-between align-items-center px-1">
+                            <span class="text-primary fw-bold small border-bottom border-2 border-primary pb-1">
+                                <i class="bi bi-list-task me-1"></i> Headings
+                            </span>
+                            <span class="badge bg-light text-dark border small" id="navHeadingCountBadge">{{ all_modules|length }} หัวข้อ</span>
+                        </div>
+                    </div>
+
+                    <!-- Collapsible Tree View with Numbers -->
+                    <div class="nav-tree-container p-2" id="navTreeContainer">
+                        {% for m in all_modules %}
+                        <div class="nav-tree-node nav-level-{{ m.heading_level }}" 
+                             id="nav_node_{{ m.id }}" 
+                             data-mod-id="{{ m.id }}"
+                             data-sec-num="{{ m.section_num }}"
+                             data-parent-num="{{ m.parent_num }}"
+                             data-level="{{ m.heading_level }}"
+                             data-title="{{ m.title|lower }}"
+                             onclick="handleNavNodeClick({{ m.id }}, '{{ m.section_num }}')">
+                            
+                            <!-- Arrow Toggle for Parent Nodes -->
+                            {% if m.has_children %}
+                            <span class="nav-arrow" id="nav_arrow_{{ m.section_num|replace('.', '_') }}" 
+                                  onclick="event.stopPropagation(); toggleNavChildren('{{ m.section_num }}')">
+                                ▼
+                            </span>
+                            {% else %}
+                            <span class="nav-arrow-placeholder"></span>
+                            {% endif %}
+
+                            <!-- Checkbox -->
+                            <input type="checkbox" class="form-check-input nav-item-cb me-2" 
+                                   id="nav_cb_{{ m.id }}" 
+                                   value="{{ m.id }}"
+                                   data-sec-num="{{ m.section_num }}"
+                                   {% if m.is_mandatory or m.tags %}checked{% endif %}
+                                   onclick="event.stopPropagation(); handleNavCheckboxChange({{ m.id }}, '{{ m.section_num }}', this.checked)">
+
+                            <!-- Hierarchical Number (e.g. 1, 1.4, 1.4.1) -->
+                            <span class="nav-sec-num">{{ m.section_num }}</span>
+                            <!-- Heading Title -->
+                            <span class="nav-title-text text-truncate flex-grow-1" id="nav_text_{{ m.id }}" title="{{ m.title }}">{{ m.title }}</span>
+
+                            <!-- Mandatory Badge -->
+                            {% if m.is_mandatory %}
+                            <span class="badge bg-danger-subtle text-danger ms-1 me-1" style="font-size: 0.6rem;">Req</span>
+                            {% endif %}
+
+                            <!-- Action Group: Move Up, Move Down & Edit Pencil -->
+                            <div class="nav-action-group">
+                                <button type="button" class="btn btn-sm btn-link nav-move-btn" 
+                                        onclick="event.stopPropagation(); moveModuleNav({{ m.id }}, 'up')" 
+                                        title="เลื่อนขึ้น (Move Up)">
+                                    <i class="bi bi-chevron-up"></i>
+                                </button>
+                                <button type="button" class="btn btn-sm btn-link nav-move-btn" 
+                                        onclick="event.stopPropagation(); moveModuleNav({{ m.id }}, 'down')" 
+                                        title="เลื่อนลง (Move Down)">
+                                    <i class="bi bi-chevron-down"></i>
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-primary nav-edit-btn ms-1 py-0 px-1" 
+                                        onclick="event.stopPropagation(); openWordEditor({{ m.id }}, '{{ m.section_num }}')" 
+                                        title="แก้ไขเนื้อหาเหมือนใน Word">
+                                    <i class="bi bi-pencil-fill"></i>
+                                </button>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Function Tags Filter Card -->
+                <div class="card card-custom mb-3">
+                    <div class="card-header-custom py-2 px-3 d-flex justify-content-between align-items-center">
+                        <span class="fw-bold text-dark">
+                            <i class="bi bi-funnel-fill text-primary me-2"></i> ตัวกรองเนื้อหา & แท็ก
+                        </span>
+                        <a href="/standards" class="badge bg-primary-subtle text-primary border border-primary-subtle text-decoration-none" title="เปิดหน้าผูก Model และ Standard แบบตาราง Matrix">
+                            <i class="bi bi-diagram-3-fill me-1"></i> ผูก Matrix
+                        </a>
+                    </div>
+                    <div class="card-body p-2">
+                        <!-- Quick Presets -->
+                        <div class="p-2 mb-2 bg-light rounded border">
+                            <div class="small fw-bold text-secondary mb-1">
+                                <i class="bi bi-lightning-charge-fill text-warning me-1"></i> Quick Presets (คลิกเดียวเลือกครบ):
+                            </div>
+                            <div class="d-flex flex-wrap gap-1">
+                                <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size: 0.75rem;" onclick="applyPreset('Model: FP 10', 'Standard: ISO/CE')">
+                                    FP 10 + ISO/CE
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-success py-0 px-2" style="font-size: 0.75rem;" onclick="applyPreset('Model: FP 10', 'Standard: FDA/cGMP')">
+                                    FP 10 + FDA/cGMP
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-dark py-0 px-2" style="font-size: 0.75rem;" onclick="applyPreset('Model: FP 20', 'Standard: ISO/CE')">
+                                    FP 20 + ISO/CE
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size: 0.75rem;" onclick="applyPreset(null, null)">
+                                    ล้างแท็ก
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Tag Filter Tabs -->
+                        <ul class="nav nav-tabs nav-fill mb-2" id="tagCategoryTabs" role="tablist" style="font-size: 0.78rem;">
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link active px-2 py-1 fw-semibold" id="tab-model-std" data-bs-toggle="tab" data-bs-target="#tag-pane-model-std" type="button">
+                                    🏷️ Model & Std
+                                </button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link px-2 py-1 fw-semibold" id="tab-stations" data-bs-toggle="tab" data-bs-target="#tag-pane-stations" type="button">
+                                    ⚙️ สถานี & ซีล
+                                </button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link px-2 py-1 fw-semibold" id="tab-options" data-bs-toggle="tab" data-bs-target="#tag-pane-options" type="button">
+                                    🧩 ออปชัน
+                                </button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link px-2 py-1 fw-semibold" id="tab-all-tags" data-bs-toggle="tab" data-bs-target="#tag-pane-all" type="button">
+                                    📋 ทั้งหมด
+                                </button>
+                            </li>
+                        </ul>
+
+                        <div class="tab-content" id="tagCategoryTabContent">
+                            <!-- Tab 1: Model & Standards -->
+                            <div class="tab-pane fade show active p-1" id="tag-pane-model-std">
+                                <div class="small fw-bold text-primary mb-1">รุ่นเครื่องจักร (Model):</div>
+                                <div class="d-flex flex-wrap gap-1 mb-2">
+                                    {% for tag in model_tags %}
+                                    <span class="tag-filter-btn" data-tag="{{ tag.tag_name }}" onclick="toggleTagFilter('{{ tag.tag_name }}', this)">
+                                        {{ tag.tag_name }}
+                                    </span>
+                                    {% endfor %}
+                                </div>
+                                <div class="small fw-bold text-success mb-1">มาตรฐานความปลอดภัย (Standard):</div>
+                                <div class="d-flex flex-wrap gap-1">
+                                    {% for tag in standard_tags %}
+                                    <span class="tag-filter-btn" data-tag="{{ tag.tag_name }}" onclick="toggleTagFilter('{{ tag.tag_name }}', this)">
+                                        {{ tag.tag_name }}
+                                    </span>
+                                    {% endfor %}
+                                </div>
+                            </div>
+
+                            <!-- Tab 2: Stations & Tooling -->
+                            <div class="tab-pane fade p-1" id="tag-pane-stations">
+                                <div class="d-flex flex-wrap gap-1">
+                                    {% for tag in station_tags %}
+                                    <span class="tag-filter-btn" data-tag="{{ tag.tag_name }}" onclick="toggleTagFilter('{{ tag.tag_name }}', this)">
+                                        {{ tag.tag_name }}
+                                    </span>
+                                    {% endfor %}
+                                </div>
+                            </div>
+
+                            <!-- Tab 3: Options & Controls -->
+                            <div class="tab-pane fade p-1" id="tag-pane-options">
+                                <div class="d-flex flex-wrap gap-1">
+                                    {% for tag in option_tags %}
+                                    <span class="tag-filter-btn" data-tag="{{ tag.tag_name }}" onclick="toggleTagFilter('{{ tag.tag_name }}', this)">
+                                        {{ tag.tag_name }}
+                                    </span>
+                                    {% endfor %}
+                                </div>
+                            </div>
+
+                            <!-- Tab 4: All Tags -->
+                            <div class="tab-pane fade p-1" id="tag-pane-all">
+                                <div class="d-flex flex-wrap gap-1">
+                                    {% for tag in all_tags %}
+                                    <span class="tag-filter-btn" data-tag="{{ tag.tag_name }}" onclick="toggleTagFilter('{{ tag.tag_name }}', this)">
+                                        {{ tag.tag_name }}
+                                    </span>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Submit Button Card -->
+                <div class="card card-custom p-3 bg-light border">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="text-muted small">จำนวนโมดูลที่เลือก:</span>
+                        <span class="fw-bold fs-5 text-primary" id="selectedCountDisplay">0 / {{ all_modules|length }}</span>
+                    </div>
+                    <div class="form-check form-switch mb-3">
+                        <input class="form-check-input" type="checkbox" id="export_pdf" checked>
+                        <label class="form-check-label small" for="export_pdf">Export PDF อัตโนมัติ (ผ่าน Word COM)</label>
+                    </div>
+                    <button type="submit" class="btn btn-iwk w-100 py-3 shadow" id="generateBtn">
+                        <i class="bi bi-file-earmark-arrow-down-fill me-2 fs-5"></i> 
+                        <span>สร้างเล่มคู่มือ (.docx & .pdf)</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right: Chapter & Module Tree with Hierarchical Numbers -->
+        <div class="col-lg-8">
+            <div class="card card-custom">
+                <div class="card-header-custom d-flex justify-content-between align-items-center">
+                    <span><i class="bi bi-list-nested text-primary me-2"></i> โครงสร้างสารบัญและโมดูล (12 บทมาตรฐาน IWK)</span>
+                    <span class="small text-muted">คลิกที่หัวข้อหรือปุ่มแก้ไขเพื่อเปิด Word Editor</span>
+                </div>
+                <div class="card-body p-3">
+                    {% for ch_num, group in chapters.items() %}
+                    <div class="chapter-card" id="chapter_card_{{ ch_num }}">
+                        <div class="chapter-header d-flex justify-content-between align-items-center" onclick="toggleChapterCollapse('ch_{{ ch_num }}')">
+                            <div class="d-flex align-items-center gap-2">
+                                <input type="checkbox" class="form-check-input chapter-select-all" 
+                                       id="ch_chk_{{ ch_num }}" 
+                                       onclick="event.stopPropagation(); toggleChapterSelectAll('ch_{{ ch_num }}', this.checked)">
+                                <span class="badge bg-primary px-2 py-1">บทที่ {{ ch_num }}</span>
+                                <span class="fw-bold text-dark">{{ ch_num }} {{ group.title }}</span>
+                            </div>
+                            <div class="d-flex align-items-center gap-2 text-muted small">
+                                <span>{{ group.modules|length }} โมดูล</span>
+                                <i class="bi bi-chevron-down" id="ch_arrow_ch_{{ ch_num }}"></i>
+                            </div>
+                        </div>
+
+                        <div class="chapter-body" id="ch_{{ ch_num }}">
+                            {% for m in group.modules %}
+                            <div class="module-item d-flex align-items-start gap-2" data-tags="{{ m.tags|join(',') }}" id="module_row_{{ m.id }}">
+                                <input type="checkbox" class="form-check-input module-checkbox mt-1" 
+                                       name="selected_modules" 
+                                       value="{{ m.id }}" 
+                                       id="mod_{{ m.id }}"
+                                       data-sec-num="{{ m.section_num }}"
+                                       {% if m.is_mandatory or m.tags %}checked{% endif %}
+                                       data-mandatory="{{ 1 if m.is_mandatory else 0 }}"
+                                       onchange="syncMainCheckboxToNav({{ m.id }}, this.checked); updateCounter();">
+                                
+                                <div class="flex-grow-1">
+                                    <div class="d-flex align-items-center gap-2 justify-content-between">
+                                        <div class="cursor-pointer" onclick="openWordEditor({{ m.id }}, '{{ m.section_num }}')" title="คลิกเพื่อเปิด Word Editor แก้ไขเนื้อหา">
+                                            <!-- Hierarchical Number in Front -->
+                                            <span class="font-monospace fw-bold me-2 module-sec-num {% if m.heading_level == 1 %}text-primary{% else %}text-secondary{% endif %}">{{ m.section_num }}</span>
+                                            <span class="fw-semibold {% if m.heading_level == 1 %}text-primary fs-6{% elif m.heading_level == 2 %}text-dark{% else %}text-secondary{% endif %}" id="main_title_{{ m.id }}">{{ m.title }}</span>
+                                            {% if m.is_mandatory %}
+                                            <span class="badge bg-danger-subtle text-danger ms-1" style="font-size: 0.68rem;">MANDATORY</span>
+                                            {% endif %}
+                                        </div>
+                                        <div class="d-flex align-items-center gap-1">
+                                            <div class="btn-group btn-group-sm">
+                                                <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size: 0.72rem;" onclick="moveModuleNav({{ m.id }}, 'up')" title="เลื่อนขึ้น (Move Up)">
+                                                    <i class="bi bi-chevron-up"></i>
+                                                </button>
+                                                <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size: 0.72rem;" onclick="moveModuleNav({{ m.id }}, 'down')" title="เลื่อนลง (Move Down)">
+                                                    <i class="bi bi-chevron-down"></i>
+                                                </button>
+                                            </div>
+                                            <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size: 0.76rem;" onclick="openWordEditor({{ m.id }}, '{{ m.section_num }}')">
+                                                <i class="bi bi-pencil-square me-1"></i> แก้ไขเนื้อหา (Word)
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div class="text-muted small mt-1 text-truncate cursor-pointer" style="max-width: 600px;" id="main_preview_{{ m.id }}" onclick="openWordEditor({{ m.id }}, '{{ m.section_num }}')">
+                                        {{ m.content_preview }}
+                                    </div>
+                                    <div class="mt-1">
+                                        {% for t in m.tags %}
+                                        <span class="tag-badge tag-blue">{{ t }}</span>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+
+<!-- Word Document Editor Modal (WYSIWYG Word Style) -->
+<div class="modal fade" id="wordEditorModal" tabindex="-1" data-bs-backdrop="static">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+        <div class="modal-content border-0 shadow-lg" style="height: 92vh;">
+            <!-- Modal Header -->
+            <div class="modal-header py-2 px-3 text-white" style="background-color: var(--iwk-navy); border-bottom: 2px solid var(--iwk-accent);">
+                <div class="d-flex align-items-center gap-2">
+                    <i class="bi bi-file-earmark-richtext-fill text-primary-subtle fs-4"></i>
+                    <div>
+                        <div class="fw-bold" style="font-size: 1.05rem;">
+                            Word Document Editor — <span id="editorSectionNum" class="text-warning font-monospace"></span> <span id="editorTitleDisplay"></span>
+                        </div>
+                        <div class="small text-white-50" id="editorChapterDisplay">บทที่ ...</div>
+                    </div>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <button type="button" class="btn btn-outline-light btn-sm" onclick="resetToMasterContent()" title="คืนค่าเดิมจากแม่แบบ Master">
+                        <i class="bi bi-arrow-counterclockwise me-1"></i> คืนค่าเดิม (Reset)
+                    </button>
+                    <button type="button" class="btn btn-success btn-sm px-3 fw-bold shadow-sm" onclick="saveWordEditorContent()">
+                        <i class="bi bi-check2-circle me-1"></i> บันทึกการแก้ไข (Save)
+                    </button>
+                    <button type="button" class="btn btn-close btn-close-white ms-2" data-bs-dismiss="modal"></button>
+                </div>
+            </div>
+
+            <!-- Word-style Ribbon Toolbar -->
+            <div class="p-2 border-bottom bg-light d-flex flex-wrap align-items-center gap-2" id="wordRibbonToolbar">
+                <!-- Undo / Redo -->
+                <div class="btn-group btn-group-sm">
+                    <button type="button" class="btn btn-outline-secondary" onclick="document.execCommand('undo')" title="เลิกทำ (Ctrl+Z)"><i class="bi bi-arrow-counterclockwise"></i></button>
+                    <button type="button" class="btn btn-outline-secondary" onclick="document.execCommand('redo')" title="ทำซ้ำ (Ctrl+Y)"><i class="bi bi-arrow-clockwise"></i></button>
+                </div>
+
+                <div class="vr"></div>
+
+                <!-- Style Selector -->
+                <select class="form-select form-select-sm" style="width: 170px;" onchange="applyWordStyle(this.value)">
+                    <option value="p">Normal (Fliesstext)</option>
+                    <option value="h2">Heading 2 (หัวข้อ 2)</option>
+                    <option value="h3">Heading 3 (หัวข้อ 3)</option>
+                    <option value="h4">Heading 4 (หัวข้อ 4)</option>
+                </select>
+
+                <div class="vr"></div>
+
+                <!-- Font Formatting -->
+                <div class="btn-group btn-group-sm">
+                    <button type="button" class="btn btn-outline-secondary fw-bold" onclick="document.execCommand('bold')" title="ตัวหนา (Ctrl+B)">B</button>
+                    <button type="button" class="btn btn-outline-secondary fst-italic" onclick="document.execCommand('italic')" title="ตัวเอียง (Ctrl+I)">I</button>
+                    <button type="button" class="btn btn-outline-secondary text-decoration-underline" onclick="document.execCommand('underline')" title="ขีดเส้นใต้ (Ctrl+U)">U</button>
+                    <button type="button" class="btn btn-outline-secondary text-decoration-line-through" onclick="document.execCommand('strikeThrough')" title="ขีดฆ่า">S</button>
+                </div>
+
+                <div class="vr"></div>
+
+                <!-- Lists & Alignment -->
+                <div class="btn-group btn-group-sm">
+                    <button type="button" class="btn btn-outline-secondary" onclick="document.execCommand('insertUnorderedList')" title="Bullet List (•)"><i class="bi bi-list-ul"></i></button>
+                    <button type="button" class="btn btn-outline-secondary" onclick="document.execCommand('insertOrderedList')" title="Numbered List (1,2,3)"><i class="bi bi-list-ol"></i></button>
+                </div>
+
+                <div class="btn-group btn-group-sm">
+                    <button type="button" class="btn btn-outline-secondary" onclick="document.execCommand('justifyLeft')" title="ชิดซ้าย"><i class="bi bi-text-left"></i></button>
+                    <button type="button" class="btn btn-outline-secondary" onclick="document.execCommand('justifyCenter')" title="กึ่งกลาง"><i class="bi bi-text-center"></i></button>
+                    <button type="button" class="btn btn-outline-secondary" onclick="document.execCommand('justifyRight')" title="ชิดขวา"><i class="bi bi-text-right"></i></button>
+                </div>
+
+                <div class="vr"></div>
+
+                <!-- IWK Specific Insert Elements -->
+                <div class="btn-group btn-group-sm">
+                    <button type="button" class="btn btn-outline-primary" onclick="insertTableAtCursor()" title="แทรกตาราง">
+                        <i class="bi bi-table me-1"></i> ตาราง
+                    </button>
+                    <input type="file" id="genWordImageInput" accept="image/*" style="display:none;" onchange="uploadAndInsertImageGen(event)">
+                    <button type="button" class="btn btn-outline-secondary" onclick="document.getElementById('genWordImageInput').click()" title="แทรกรูปภาพจากเครื่อง">
+                        <i class="bi bi-image me-1"></i> รูปภาพ
+                    </button>
+                    <button type="button" class="btn btn-outline-warning text-dark fw-semibold" onclick="insertCallout('warning')" title="แทรกกล่องคำเตือนสีส้ม">
+                        <i class="bi bi-exclamation-triangle-fill text-warning me-1"></i> WARNING
+                    </button>
+                    <button type="button" class="btn btn-outline-info text-dark fw-semibold" onclick="insertCallout('info')" title="แทรกกล่องข้อมูลสีน้ำเงิน">
+                        <i class="bi bi-info-circle-fill text-info me-1"></i> INFORMATION
+                    </button>
+                </div>
+            </div>
+
+            <!-- Word Canvas Workspace (A4 Sheet Preview) -->
+            <div class="modal-body p-4" style="background-color: #E2E8F0; overflow-y: auto;">
+                <div class="d-flex justify-content-center">
+                    <div id="wordCanvasWrapper" style="width: 100%; max-width: 820px;">
+                        <!-- Editable Document Header Title -->
+                        <div class="p-3 bg-white border border-bottom-0 rounded-top">
+                            <label class="form-label small fw-bold text-muted mb-1">ชื่อหัวข้อ (Heading Title):</label>
+                            <input type="text" class="form-control fw-bold fs-5 text-primary border-primary-subtle" id="editorTitleInput">
+                        </div>
+
+                        <!-- Editable Document Body Canvas -->
+                        <div id="wordCanvas" 
+                             contenteditable="true" 
+                             spellcheck="true"
+                             class="word-a4-sheet"
+                             placeholder="พิมพ์เนื้อหาที่นี่...">
+                            <div class="text-center py-5 text-muted">
+                                <span class="spinner-border spinner-border-sm me-2"></span> กำลังดึงเนื้อหาจากแม่แบบ Word...
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="modal-footer py-2 px-3 bg-light d-flex justify-content-between">
+                <span class="text-muted small">
+                    <i class="bi bi-info-circle text-primary me-1"></i> พิมพ์และแก้ไขเนื้อหาได้ทันทีเหมือนใน Microsoft Word การบันทึกจะนำไปสร้างในไฟล์ DOCX & PDF
+                </span>
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">ยกเลิก</button>
+                    <button type="button" class="btn btn-primary btn-sm px-4 fw-bold" onclick="saveWordEditorContent()">
+                        <i class="bi bi-save me-1"></i> บันทึกการแก้ไข (Save to Module)
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Processing / Result -->
+<div class="modal fade" id="resultModal" data-bs-backdrop="static" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title" id="modalTitle">
+                    <i class="bi bi-gear-wide-connected me-2"></i> กำลังประมวลผลคู่มือ...
+                </h5>
+            </div>
+            <div class="modal-body text-center py-4" id="modalBody">
+                <div class="spinner-border text-primary mb-3" style="width: 3rem; height: 3rem;" role="status"></div>
+                <h6 class="fw-bold mb-2">กำลังประกอบเล่มและอัปเดตฟิลด์ Word</h6>
+                <p class="text-muted small mb-0">ระบบกำลังคัดลอก Template, อัปเดต Odd/Even Headers, ปรับปรุงสารบัญ และอัปเดตฟิลด์ (Ctrl+A -> F9) กรุณารอสักครู่...</p>
+            </div>
+            <div class="modal-footer d-none" id="modalFooter">
+                <a href="#" class="btn btn-outline-primary" id="btnDownloadDocx">
+                    <i class="bi bi-file-earmark-word me-1"></i> ดาวน์โหลด DOCX
+                </a>
+                <a href="#" class="btn btn-danger" id="btnDownloadPdf">
+                    <i class="bi bi-file-earmark-pdf me-1"></i> ดาวน์โหลด PDF
+                </a>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">ปิด</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let currentEditorModuleId = null;
+
+    // Update selected counter
+    function updateCounter() {
+        const checkboxes = document.querySelectorAll('.module-checkbox');
+        const checked = document.querySelectorAll('.module-checkbox:checked');
+        document.getElementById('selectedCountDisplay').textContent = `${checked.length} / ${checkboxes.length}`;
+    }
+
+    // Select all / Deselect all
+    function selectAllModules(check) {
+        document.querySelectorAll('.module-checkbox').forEach(cb => cb.checked = check);
+        document.querySelectorAll('.nav-item-cb').forEach(cb => cb.checked = check);
+        document.querySelectorAll('.chapter-select-all').forEach(cb => cb.checked = check);
+        updateCounter();
+    }
+
+    // Select mandatory only
+    function selectMandatoryOnly() {
+        document.querySelectorAll('.module-checkbox').forEach(cb => {
+            const isMand = cb.getAttribute('data-mandatory') === '1';
+            cb.checked = isMand;
+            const navCb = document.getElementById(`nav_cb_${cb.value}`);
+            if (navCb) navCb.checked = isMand;
+        });
+        updateCounter();
+    }
+
+    // Chapter Accordion
+    function toggleChapterCollapse(chId) {
+        const el = document.getElementById(chId);
+        const arrow = document.getElementById('ch_arrow_' + chId);
+        if (el.style.display === 'none') {
+            el.style.display = 'block';
+            arrow.classList.replace('bi-chevron-right', 'bi-chevron-down');
+        } else {
+            el.style.display = 'none';
+            arrow.classList.replace('bi-chevron-down', 'bi-chevron-right');
+        }
+    }
+
+    function toggleChapterSelectAll(chId, check) {
+        const container = document.getElementById(chId);
+        if (container) {
+            container.querySelectorAll('.module-checkbox').forEach(cb => {
+                cb.checked = check;
+                const navCb = document.getElementById(`nav_cb_${cb.value}`);
+                if (navCb) navCb.checked = check;
+            });
+            updateCounter();
+        }
+    }
+
+    // Tags Filter
+    function toggleTagFilter(tagName, btnEl) {
+        btnEl.classList.toggle('active');
+        const isActive = btnEl.classList.contains('active');
+        
+        document.querySelectorAll('.module-item').forEach(item => {
+            const tags = item.getAttribute('data-tags') || '';
+            if (tags.includes(tagName)) {
+                const cb = item.querySelector('.module-checkbox');
+                if (cb) {
+                    cb.checked = isActive;
+                    const navCb = document.getElementById(`nav_cb_${cb.value}`);
+                    if (navCb) navCb.checked = isActive;
+                }
+            }
+        });
+        updateCounter();
+    }
+
+    // Quick Presets: 1-Click Model & Standard Configuration
+    function applyPreset(modelTag, standardTag) {
+        // 1. Reset selection to mandatory only
+        document.querySelectorAll('.module-checkbox').forEach(cb => {
+            const isMand = cb.getAttribute('data-mandatory') === '1';
+            cb.checked = isMand;
+            const navCb = document.getElementById(`nav_cb_${cb.value}`);
+            if (navCb) navCb.checked = isMand;
+        });
+
+        // 2. Clear all active tag buttons across all tabs
+        document.querySelectorAll('.tag-filter-btn').forEach(btn => btn.classList.remove('active'));
+
+        // 3. Activate target tags
+        const targetTags = [modelTag, standardTag].filter(Boolean);
+        targetTags.forEach(tagName => {
+            document.querySelectorAll(`.tag-filter-btn[data-tag="${tagName}"]`).forEach(btn => btn.classList.add('active'));
+            
+            document.querySelectorAll('.module-item').forEach(item => {
+                const tags = item.getAttribute('data-tags') || '';
+                if (tags.includes(tagName)) {
+                    const cb = item.querySelector('.module-checkbox');
+                    if (cb) {
+                        cb.checked = true;
+                        const navCb = document.getElementById(`nav_cb_${cb.value}`);
+                        if (navCb) navCb.checked = true;
+                    }
+                }
+            });
+        });
+
+        // 4. Update Machine Model input field automatically
+        if (modelTag) {
+            const cleanModel = modelTag.replace('Model:', '').trim();
+            const modelInput = document.getElementById('machine_model');
+            if (modelInput) {
+                modelInput.value = 'IWK ' + cleanModel;
+            }
+        }
+
+        updateCounter();
+    }
+
+    // ========================================================
+    // WORD-STYLE NAVIGATION PANE LOGIC
+    // ========================================================
+    function toggleNavChildren(secNum) {
+        const safeId = secNum.replace(/\./g, '_');
+        const arrowEl = document.getElementById(`nav_arrow_${safeId}`);
+        const isCollapsed = arrowEl.classList.contains('collapsed');
+
+        if (isCollapsed) {
+            arrowEl.classList.remove('collapsed');
+            arrowEl.textContent = '▼';
+        } else {
+            arrowEl.classList.add('collapsed');
+            arrowEl.textContent = '▶';
+        }
+
+        const prefix = secNum + '.';
+        document.querySelectorAll('.nav-tree-node').forEach(node => {
+            const nodeSec = node.getAttribute('data-sec-num') || '';
+            if (nodeSec.startsWith(prefix)) {
+                node.style.display = isCollapsed ? 'flex' : 'none';
+            }
+        });
+    }
+
+    function expandAllNavTree(expand) {
+        document.querySelectorAll('.nav-arrow').forEach(arrow => {
+            if (expand) {
+                arrow.classList.remove('collapsed');
+                arrow.textContent = '▼';
+            } else {
+                arrow.classList.add('collapsed');
+                arrow.textContent = '▶';
+            }
+        });
+
+        document.querySelectorAll('.nav-tree-node').forEach(node => {
+            const lvl = parseInt(node.getAttribute('data-level') || '1');
+            if (lvl === 1) {
+                node.style.display = 'flex';
+            } else {
+                node.style.display = expand ? 'flex' : 'none';
+            }
+        });
+    }
+
+    function filterNavTree() {
+        const query = document.getElementById('navSearchInput').value.toLowerCase().trim();
+        let visibleCount = 0;
+
+        document.querySelectorAll('.nav-tree-node').forEach(node => {
+            const title = node.getAttribute('data-title') || '';
+            const sec = node.getAttribute('data-sec-num') || '';
+            const matches = !query || title.includes(query) || sec.includes(query);
+
+            if (matches) {
+                node.style.display = 'flex';
+                visibleCount++;
+                const parentNum = node.getAttribute('data-parent-num');
+                if (parentNum) {
+                    const safeParentId = parentNum.replace(/\./g, '_');
+                    const parentArrow = document.getElementById(`nav_arrow_${safeParentId}`);
+                    if (parentArrow) {
+                        parentArrow.classList.remove('collapsed');
+                        parentArrow.textContent = '▼';
+                    }
+                }
+            } else {
+                node.style.display = 'none';
+            }
+        });
+
+        document.getElementById('navHeadingCountBadge').textContent = `${visibleCount} หัวข้อ`;
+    }
+
+    function handleNavNodeClick(modId, secNum) {
+        document.querySelectorAll('.nav-tree-node').forEach(n => n.classList.remove('active'));
+        const activeNode = document.getElementById(`nav_node_${modId}`);
+        if (activeNode) activeNode.classList.add('active');
+
+        const targetRow = document.getElementById(`module_row_${modId}`);
+        if (targetRow) {
+            const chapterCard = targetRow.closest('.chapter-card');
+            if (chapterCard) {
+                const chapterBody = chapterCard.querySelector('.chapter-body');
+                if (chapterBody && chapterBody.style.display === 'none') {
+                    chapterBody.style.display = 'block';
+                }
+            }
+            targetRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            targetRow.classList.add('highlight-row');
+            setTimeout(() => targetRow.classList.remove('highlight-row'), 2000);
+        }
+    }
+
+    function handleNavCheckboxChange(modId, secNum, checked) {
+        const mainCb = document.getElementById(`mod_${modId}`);
+        if (mainCb) mainCb.checked = checked;
+
+        const prefix = secNum + '.';
+        document.querySelectorAll('.nav-item-cb').forEach(cb => {
+            const childSec = cb.getAttribute('data-sec-num') || '';
+            if (childSec.startsWith(prefix)) {
+                cb.checked = checked;
+                const childMainCb = document.getElementById(`mod_${cb.value}`);
+                if (childMainCb) childMainCb.checked = checked;
+            }
+        });
+        updateCounter();
+    }
+
+    function syncMainCheckboxToNav(modId, checked) {
+        const navCb = document.getElementById(`nav_cb_${modId}`);
+        if (navCb) {
+            navCb.checked = checked;
+        }
+    }
+
+    // ========================================================
+    // WORD DOCUMENT EDITOR (WYSIWYG)
+    // ========================================================
+    async function openWordEditor(modId, secNum) {
+        currentEditorModuleId = modId;
+        const modalEl = new bootstrap.Modal(document.getElementById('wordEditorModal'));
+        modalEl.show();
+
+        document.getElementById('editorSectionNum').textContent = secNum || '';
+        document.getElementById('editorTitleDisplay').textContent = 'กำลังโหลด...';
+        document.getElementById('editorChapterDisplay').textContent = '';
+        document.getElementById('wordCanvas').innerHTML = '<div class="text-center py-5 text-muted"><span class="spinner-border spinner-border-sm me-2"></span> กำลังดึงเนื้อหาจากแม่แบบ Word...</div>';
+
+        try {
+            const res = await fetch(`/api/modules/${modId}/content`);
+            const data = await res.json();
+            if (data.success && data.content_html) {
+                document.getElementById('editorTitleInput').value = data.title;
+                document.getElementById('editorTitleDisplay').textContent = data.title;
+                document.getElementById('editorChapterDisplay').textContent = `บทที่ ${data.chapter_num}`;
+                document.getElementById('wordCanvas').innerHTML = data.content_html;
+            } else {
+                const fallbackTitle = document.getElementById(`main_title_${modId}`) ? document.getElementById(`main_title_${modId}`).textContent.trim() : 'Module';
+                const fallbackPreview = document.getElementById(`main_preview_${modId}`) ? document.getElementById(`main_preview_${modId}`).textContent.trim() : '';
+                document.getElementById('editorTitleInput').value = fallbackTitle;
+                document.getElementById('editorTitleDisplay').textContent = fallbackTitle;
+                document.getElementById('wordCanvas').innerHTML = `<h3>${fallbackTitle}</h3><p>${fallbackPreview}</p>`;
+            }
+        } catch (err) {
+            const fallbackTitle = document.getElementById(`main_title_${modId}`) ? document.getElementById(`main_title_${modId}`).textContent.trim() : 'Module';
+            const fallbackPreview = document.getElementById(`main_preview_${modId}`) ? document.getElementById(`main_preview_${modId}`).textContent.trim() : '';
+            document.getElementById('editorTitleInput').value = fallbackTitle;
+            document.getElementById('editorTitleDisplay').textContent = fallbackTitle;
+            document.getElementById('wordCanvas').innerHTML = `<h3>${fallbackTitle}</h3><p>${fallbackPreview}</p>`;
+        }
+    }
+
+    async function saveWordEditorContent() {
+        if (!currentEditorModuleId) return;
+
+        const title = document.getElementById('editorTitleInput').value.trim();
+        const contentHtml = document.getElementById('wordCanvas').innerHTML;
+
+        try {
+            const res = await fetch(`/api/modules/${currentEditorModuleId}/content`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    title: title,
+                    content_html: contentHtml
+                })
+            });
+
+            const data = await res.json();
+            if (data.success) {
+                // Update live title in Main List and Nav List
+                const mainTitle = document.getElementById(`main_title_${currentEditorModuleId}`);
+                if (mainTitle) mainTitle.textContent = title;
+                const mainPreview = document.getElementById(`main_preview_${currentEditorModuleId}`);
+                if (mainPreview) mainPreview.textContent = data.preview;
+                const navText = document.getElementById(`nav_text_${currentEditorModuleId}`);
+                if (navText) navText.textContent = title;
+
+                // Close modal
+                bootstrap.Modal.getInstance(document.getElementById('wordEditorModal')).hide();
+                alert('บันทึกการแก้ไขเนื้อหาเรียบร้อยแล้ว! ข้อมูลจะถูกนำไปสร้างในไฟล์ DOCX & PDF');
+            } else {
+                alert('เกิดข้อผิดพลาดในการบันทึก: ' + (data.error || ''));
+            }
+        } catch (err) {
+            alert('เกิดข้อผิดพลาด: ' + err.message);
+        }
+    }
+
+    async function resetToMasterContent() {
+        if (!currentEditorModuleId) return;
+        if (!confirm('คุณต้องการคืนค่าเนื้อหากลับเป็นต้นฉบับจาก Master Manual ใช่หรือไม่?')) return;
+
+        try {
+            const res = await fetch(`/api/modules/${currentEditorModuleId}/reset`, { method: 'POST' });
+            const data = await res.json();
+            if (data.success) {
+                document.getElementById('wordCanvas').innerHTML = data.content_html;
+                alert('คืนค่าเนื้อหาจาก Master เรียบร้อยแล้ว');
+            }
+        } catch (err) {
+            alert('เกิดข้อผิดพลาด: ' + err.message);
+        }
+    }
+
+    function applyWordStyle(tag) {
+        document.execCommand('formatBlock', false, tag);
+    }
+
+    function insertTableAtCursor() {
+        const tableHtml = `
+            <table class="table table-bordered table-sm my-3">
+                <thead>
+                    <tr><th>หัวข้อตาราง 1</th><th>หัวข้อตาราง 2</th><th>หัวข้อตาราง 3</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td>ข้อมูลแถว 1</td><td>ข้อมูลแถว 1</td><td>ข้อมูลแถว 1</td></tr>
+                    <tr><td>ข้อมูลแถว 2</td><td>ข้อมูลแถว 2</td><td>ข้อมูลแถว 2</td></tr>
+                </tbody>
+            </table>
+            <p></p>
+        `;
+        document.execCommand('insertHTML', false, tableHtml);
+    }
+
+    async function uploadAndInsertImageGen(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        
+        const formData = new FormData();
+        formData.append('image', file);
+
+        try {
+            const res = await fetch('/api/upload-image', {
+                method: 'POST',
+                body: formData
+            });
+            const data = await res.json();
+            if (data.success && data.url) {
+                const imgHtml = `
+                    <div class="my-3 text-center">
+                        <img src="${data.url}" class="img-fluid rounded border shadow-sm" style="max-height: 400px; object-fit: contain;" alt="User Image">
+                    </div>
+                    <p></p>
+                `;
+                document.execCommand('insertHTML', false, imgHtml);
+            } else {
+                alert('ไม่สามารถอัปโหลดรูปภาพได้: ' + (data.error || ''));
+            }
+        } catch (err) {
+            alert('เกิดข้อผิดพลาดในการอัปโหลดรูปภาพ: ' + err.message);
+        } finally {
+            event.target.value = '';
+        }
+    }
+
+    function insertCallout(type) {
+        let calloutHtml = '';
+        if (type === 'warning') {
+            calloutHtml = `
+                <div class="callout-box callout-warning p-3 my-3 border border-start border-4 border-warning rounded bg-warning-subtle text-dark">
+                    <div class="fw-bold text-uppercase d-flex align-items-center mb-1 text-warning">
+                        <i class="bi bi-exclamation-triangle-fill me-2 fs-5"></i> WARNING
+                    </div>
+                    <div>ระบุข้อความคำเตือนเกี่ยวกับความปลอดภัยที่นี่ เช่น อันตรายจากชิ้นส่วนเคลื่อนที่หรือความร้อน</div>
+                </div>
+                <p></p>
+            `;
+        } else if (type === 'info') {
+            calloutHtml = `
+                <div class="callout-box callout-info p-3 my-3 border border-start border-4 border-info rounded bg-info-subtle text-dark">
+                    <div class="fw-bold text-uppercase d-flex align-items-center mb-1 text-info">
+                        <i class="bi bi-info-circle-fill me-2 fs-5"></i> INFORMATION
+                    </div>
+                    <div>ระบุข้อมูลข้อแนะนำสำคัญในการใช้งานเครื่องจักรที่นี่</div>
+                </div>
+                <p></p>
+            `;
+        }
+        document.execCommand('insertHTML', false, calloutHtml);
+    }
+
+    // ========================================================
+    // GENERATE HANDLER
+    // ========================================================
+    async function handleGenerate(e) {
+        e.preventDefault();
+        
+        const checkedModules = Array.from(document.querySelectorAll('.module-checkbox:checked')).map(cb => parseInt(cb.value));
+        if (checkedModules.length === 0) {
+            alert('กรุณาเลือกโมดูลอย่างน้อย 1 รายการ');
+            return;
+        }
+
+        const modalEl = new bootstrap.Modal(document.getElementById('resultModal'));
+        modalEl.show();
+
+        const payload = {
+            customer_name: document.getElementById('customer_name').value,
+            order_no: document.getElementById('order_no').value,
+            serial_no: document.getElementById('serial_no').value,
+            machine_model: document.getElementById('machine_model').value,
+            doc_version: document.getElementById('doc_version').value,
+            year_manufacture: document.getElementById('year_manufacture').value,
+            selected_modules: checkedModules,
+            export_pdf: document.getElementById('export_pdf').checked
+        };
+
+        try {
+            const res = await fetch('/api/generate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            const data = await res.json();
+            if (data.success) {
+                document.getElementById('modalTitle').innerHTML = '<i class="bi bi-check-circle-fill text-success me-2"></i> สร้างเล่มคู่มือสำเร็จ!';
+                
+                let bodyHtml = `
+                    <div class="text-success fs-1 mb-2"><i class="bi bi-file-earmark-check"></i></div>
+                    <h5 class="fw-bold mb-1">${data.docx_filename}</h5>
+                    <p class="text-muted small mb-3">ขนาดไฟล์ DOCX: ${(data.docx_size / (1024*1024)).toFixed(2)} MB | รวม ${data.selected_modules_count} โมดูล</p>
+                    <div class="alert alert-light border small text-start">
+                        <div><strong>Order:</strong> ${payload.order_no} | <strong>ลูกค้า:</strong> ${payload.customer_name}</div>
+                        <div><strong>ฟิลด์ที่อัปเดต:</strong> PAGE/NUMPAGES, STYLEREF, สารบัญหลัก & ประจำบท (Ctrl+A F9)</div>
+                    </div>
+                `;
+                document.getElementById('modalBody').innerHTML = bodyHtml;
+                
+                const footer = document.getElementById('modalFooter');
+                footer.classList.remove('d-none');
+                
+                const btnDocx = document.getElementById('btnDownloadDocx');
+                btnDocx.href = `/download/${data.docx_filename}`;
+                
+                const btnPdf = document.getElementById('btnDownloadPdf');
+                if (data.pdf_filename) {
+                    btnPdf.href = `/download/${data.pdf_filename}`;
+                    btnPdf.classList.remove('d-none');
+                } else {
+                    btnPdf.classList.add('d-none');
+                }
+            } else {
+                document.getElementById('modalTitle').innerHTML = '<i class="bi bi-exclamation-triangle-fill text-danger me-2"></i> เกิดข้อผิดพลาด';
+                document.getElementById('modalBody').innerHTML = `<p class="text-danger">${data.error || 'ไม่สามารถสร้างไฟล์ได้'}</p>`;
+                document.getElementById('modalFooter').classList.remove('d-none');
+            }
+        } catch (err) {
+            document.getElementById('modalTitle').innerHTML = 'เกิดข้อผิดพลาด';
+            document.getElementById('modalBody').innerHTML = `<p class="text-danger">${err.message}</p>`;
+            document.getElementById('modalFooter').classList.remove('d-none');
+        }
+    }
+
+    function handleManualTypeChange(type) {
+        const customer = encodeURIComponent(document.getElementById('customer_name').value);
+        const order = encodeURIComponent(document.getElementById('order_no').value);
+        const serial = encodeURIComponent(document.getElementById('serial_no').value);
+        const model = encodeURIComponent(document.getElementById('machine_model').value);
+        window.location.href = `/generate?manual_type=${encodeURIComponent(type)}&customer=${customer}&order_no=${order}&serial_no=${serial}&machine_model=${model}`;
+    }
+
+    async function moveModuleNav(modId, direction) {
+        try {
+            const res = await fetch(`/api/modules/${modId}/move`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ direction: direction })
+            });
+            const data = await res.json();
+            if (data.success) {
+                // Save current scroll position
+                sessionStorage.setItem('navScrollPos', document.getElementById('navTreeContainer')?.scrollTop || 0);
+                sessionStorage.setItem('lastMovedModId', modId);
+                location.reload();
+            } else {
+                alert('ไม่สามารถเลื่อนได้: ' + (data.error || ''));
+            }
+        } catch (err) {
+            alert('เกิดข้อผิดพลาดในการเลื่อนหัวข้อ: ' + err.message);
+        }
+    }
+
+    // Initialize on load
+    document.addEventListener('DOMContentLoaded', () => {
+        updateCounter();
+
+        // Restore navigation scroll position if previously moved
+        const savedPos = sessionStorage.getItem('navScrollPos');
+        if (savedPos && document.getElementById('navTreeContainer')) {
+            document.getElementById('navTreeContainer').scrollTop = parseInt(savedPos);
+            sessionStorage.removeItem('navScrollPos');
+        }
+        const lastId = sessionStorage.getItem('lastMovedModId');
+        if (lastId) {
+            const node = document.getElementById(`nav_node_${lastId}`);
+            if (node) {
+                node.style.backgroundColor = '#FEF3C7';
+                setTimeout(() => { node.style.backgroundColor = ''; }, 2200);
+            }
+            sessionStorage.removeItem('lastMovedModId');
+        }
+    });
+</script>
+{% endblock %}

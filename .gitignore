@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+
+# User Uploads
+data/uploads/*
+!data/uploads/.gitkeep
+storage/uploads/*
+!storage/uploads/.gitkeep
+
+# Generated Manual Outputs (Export files)
+data/output/*
+!data/output/.gitkeep
+storage/output/*
+!storage/output/.gitkeep
+
+# Temporary Word lock files
+~$*
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

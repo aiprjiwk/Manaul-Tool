@@ -1,0 +1,315 @@
+{% extends "base.html" %}
+
+{% block title %}File Mapping & Maintenance | IWK CCMS{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">นำเข้าและ Mapping ไฟล์เนื้อหาเข้าฐานข้อมูล (File Maintenance)</h3>
+        <p class="text-muted mb-0">อัปโหลดไฟล์ Word (.docx) อื่น ๆ เพื่อแตกหัวข้อ และ Map เข้ากับโครงสร้างเนื้อหาเดิมในคลังข้อมูล</p>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <!-- Left: Upload Card -->
+    <div class="col-lg-5">
+        <div class="card card-custom h-100">
+            <div class="card-header-custom">
+                <i class="bi bi-cloud-arrow-up-fill text-primary me-2"></i> อัปโหลดไฟล์เอกสาร Word (.docx)
+            </div>
+            <div class="card-body">
+                <div class="border border-2 border-dashed rounded-3 p-4 text-center bg-light mb-3" id="dropArea">
+                    <i class="bi bi-file-earmark-word text-primary fs-1 mb-2 d-block"></i>
+                    <h6 class="fw-bold mb-1">ลากไฟล์ Word มาวางที่นี่ หรือคลิกเพื่อเลือกไฟล์</h6>
+                    <p class="text-muted small mb-3">รองรับไฟล์ .docx (เช่น คู่มือสถานีใหม่, อัปเดตระเบียบความปลอดภัย, ออปชันเสริม)</p>
+                    <input type="file" id="docxFileInput" class="d-none" accept=".docx" onchange="handleFileSelected(event)">
+                    <button type="button" class="btn btn-outline-primary btn-sm" onclick="document.getElementById('docxFileInput').click()">
+                        <i class="bi bi-folder2-open me-1"></i> เลือกไฟล์จากเครื่อง
+                    </button>
+                    <div id="selectedFileName" class="mt-2 text-primary fw-semibold small d-none"></div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">ระบุแหล่งที่มา / ชื่อโครงการ</label>
+                    <input type="text" class="form-control" id="sourceName" placeholder="e.g. Station 5 Ultrasonic Upgrade 2026">
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">
+                        <i class="bi bi-tag-fill text-primary me-1"></i> เลือกประเภทคู่มือ / เครื่องจักร (Manual / Machine Type)
+                    </label>
+                    <select class="form-select mb-2" id="manualTypeSelect" onchange="handleTypeSelectChange(this)">
+                        {% for t in distinct_types %}
+                        <option value="{{ t }}">{{ t }}</option>
+                        {% endfor %}
+                        <option value="__NEW__">+ เพิ่มประเภทใหม่ (Create New Type)...</option>
+                    </select>
+                    <input type="text" class="form-control d-none" id="customTypeInput" placeholder="พิมพ์ชื่อประเภทใหม่ เช่น FP 30 หรือ Maintenance...">
+                </div>
+
+                <button type="button" class="btn btn-iwk w-100" id="uploadAnalyzeBtn" onclick="uploadAndAnalyze()" disabled>
+                    <i class="bi bi-search me-1"></i> อัปโหลดและวิเคราะห์หัวข้อเอกสาร
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right: How Mapping Works Guide -->
+    <div class="col-lg-7">
+        <div class="card card-custom h-100">
+            <div class="card-header-custom">
+                <i class="bi bi-diagram-3-fill text-primary me-2"></i> ขั้นตอนการบำรุงรักษาเนื้อหา (Maintenance Workflow)
+            </div>
+            <div class="card-body">
+                <div class="d-flex align-items-start gap-3 mb-3">
+                    <div class="badge rounded-pill bg-primary p-2 fs-6">1</div>
+                    <div>
+                        <div class="fw-bold">อัปโหลดไฟล์ใหม่ (New Source File)</div>
+                        <div class="text-muted small">ระบบจะอ่านไฟล์และตรวจจับ Heading 1-3 รวมถึงตารางและรูปภาพทั้งหมด</div>
+                    </div>
+                </div>
+                <div class="d-flex align-items-start gap-3 mb-3">
+                    <div class="badge rounded-pill bg-primary p-2 fs-6">2</div>
+                    <div>
+                        <div class="fw-bold">ตรวจสอบและเลือกวิธีการ Map (Mapping Action)</div>
+                        <div class="text-muted small">
+                            • <strong>Map to Existing:</strong> อัปเดตทับหัวข้อเดิมหรือเพิ่มเป็น Revision 2.1<br>
+                            • <strong>Add as New Variant:</strong> เพิ่มเป็นตัวเลือกเสริม (เช่น เพิ่มหัวข้อ Ultrasonic ใต้ Chapter 5)<br>
+                            • <strong>Add as New Chapter:</strong> เพิ่มเป็นบทใหม่
+                        </div>
+                    </div>
+                </div>
+                <div class="d-flex align-items-start gap-3">
+                    <div class="badge rounded-pill bg-primary p-2 fs-6">3</div>
+                    <div>
+                        <div class="fw-bold">กำหนด Function Tags & บันทึกเข้าฐานข้อมูล</div>
+                        <div class="text-muted small">ผูกแท็กฟังก์ชัน (เช่น <code>Closure: Ultrasonic</code>) เพื่อให้ Generator สามารถดึงไปสร้างเล่มได้ทันที</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Analyzed Sections Mapping Interface (Initially Hidden) -->
+<div class="card card-custom d-none" id="mappingResultCard">
+    <div class="card-header-custom d-flex justify-content-between align-items-center">
+        <div>
+            <i class="bi bi-bezier2 text-primary me-2"></i>
+            <span class="fw-bold">หัวข้อที่ตรวจพบในไฟล์: </span>
+            <span class="badge bg-primary ms-1" id="detectedCountBadge">0 หัวข้อ</span>
+        </div>
+        <button type="button" class="btn btn-success btn-sm" onclick="saveAllMappings()">
+            <i class="bi bi-check-circle-fill me-1"></i> ยืนยันและบันทึกเข้าฐานข้อมูล (Save All to Database)
+        </button>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0" id="mappingTable">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-3" style="width: 50px;">#</th>
+                        <th style="width: 280px;">หัวข้อใหม่จากไฟล์ที่อัปโหลด</th>
+                        <th style="width: 250px;">การจัดการ (Mapping Action)</th>
+                        <th>Map เข้ากับโมดูลเดิม / กำหนดบท</th>
+                        <th style="width: 200px;">Function Tags ที่กำหนด</th>
+                    </tr>
+                </thead>
+                <tbody id="mappingTableBody">
+                    <!-- Dynamic Rows populated by JS -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let selectedFile = null;
+    let detectedSections = [];
+    const existingModules = {{ existing_modules_json|safe }};
+    const allTags = {{ all_tags_json|safe }};
+
+    function handleFileSelected(e) {
+        if (e.target.files && e.target.files[0]) {
+            selectedFile = e.target.files[0];
+            const nameEl = document.getElementById('selectedFileName');
+            nameEl.textContent = `ไฟล์ที่เลือก: ${selectedFile.name} (${(selectedFile.size / (1024*1024)).toFixed(2)} MB)`;
+            nameEl.classList.remove('d-none');
+            document.getElementById('uploadAnalyzeBtn').disabled = false;
+        }
+    }
+
+    async function uploadAndAnalyze() {
+        if (!selectedFile) return;
+
+        const btn = document.getElementById('uploadAnalyzeBtn');
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> กำลังวิเคราะห์หัวข้อ...';
+
+        const formData = new FormData();
+        formData.append('file', selectedFile);
+        formData.append('source_name', document.getElementById('sourceName').value || selectedFile.name);
+
+        try {
+            const res = await fetch('/api/upload-mapping', {
+                method: 'POST',
+                body: formData
+            });
+
+            const data = await res.json();
+            if (data.success && data.sections) {
+                detectedSections = data.sections;
+                renderMappingTable(detectedSections);
+                document.getElementById('mappingResultCard').classList.remove('d-none');
+                document.getElementById('detectedCountBadge').textContent = `${detectedSections.length} หัวข้อ`;
+            } else {
+                alert('เกิดข้อผิดพลาดในการวิเคราะห์: ' + (data.error || ''));
+            }
+        } catch (err) {
+            alert('เกิดข้อผิดพลาด: ' + err.message);
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-search me-1"></i> อัปโหลดและวิเคราะห์หัวข้อเอกสาร';
+        }
+    }
+
+    function renderMappingTable(sections) {
+        const tbody = document.getElementById('mappingTableBody');
+        tbody.innerHTML = '';
+
+        sections.forEach((sec, idx) => {
+            const tr = document.createElement('tr');
+            
+            // Build options for existing modules
+            let existingOptions = '<option value="">-- เลือกโมดูลที่ต้องการ Map ทับ --</option>';
+            existingModules.forEach(m => {
+                const isSelected = m.title.toLowerCase() === sec.title.toLowerCase() ? 'selected' : '';
+                existingOptions += `<option value="${m.id}" ${isSelected}>[Ch ${m.chapter_num}] ${m.title}</option>`;
+            });
+
+            tr.innerHTML = `
+                <td class="ps-3">${idx + 1}</td>
+                <td>
+                    <div class="fw-bold text-dark">[H${sec.level}] ${sec.title}</div>
+                    <div class="text-muted small text-truncate" style="max-width: 260px;" title="${sec.preview}">
+                        ${sec.preview}
+                    </div>
+                </td>
+                <td>
+                    <select class="form-select form-select-sm map-action" id="action_${idx}" onchange="toggleActionFields(${idx})">
+                        <option value="new_variant" selected>➕ เพิ่มเป็นตัวเลือกใหม่ (New Variant)</option>
+                        <option value="map_existing">🔄 Map & อัปเดตทับโมดูลเดิม</option>
+                        <option value="new_chapter">📑 สร้างเป็นบทใหม่</option>
+                    </select>
+                </td>
+                <td>
+                    <div id="target_container_${idx}">
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text">บทที่</span>
+                            <select class="form-select form-select-sm target-chapter" id="chapter_${idx}">
+                                <option value="1">1: Introduction</option>
+                                <option value="2">2: Safety</option>
+                                <option value="3">3: Transport & Set-up</option>
+                                <option value="4">4: Technical Data</option>
+                                <option value="5" selected>5: Function (สถานีเครื่อง)</option>
+                                <option value="6">6: Controls (HMI)</option>
+                                <option value="7">7: Operation</option>
+                                <option value="8">8: Fault Elimination</option>
+                                <option value="9">9: Maintenance</option>
+                                <option value="10">10: Basic Settings</option>
+                                <option value="11">11: Adjustment</option>
+                                <option value="12">12: Conversion</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div id="existing_select_container_${idx}" class="d-none mt-1">
+                        <select class="form-select form-select-sm target-module" id="existing_mod_${idx}">
+                            ${existingOptions}
+                        </select>
+                    </div>
+                </td>
+                <td>
+                    <input type="text" class="form-control form-control-sm target-tags" id="tags_${idx}" 
+                           value="${sec.suggested_tags.join(', ')}" placeholder="e.g. Closure: Ultrasonic">
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    function toggleActionFields(idx) {
+        const action = document.getElementById(`action_${idx}`).value;
+        const targetContainer = document.getElementById(`target_container_${idx}`);
+        const existingContainer = document.getElementById(`existing_select_container_${idx}`);
+
+        if (action === 'map_existing') {
+            targetContainer.classList.add('d-none');
+            existingContainer.classList.remove('d-none');
+        } else {
+            targetContainer.classList.remove('d-none');
+            existingContainer.classList.add('d-none');
+        }
+    }
+
+    function handleTypeSelectChange(el) {
+        const customInput = document.getElementById('customTypeInput');
+        if (el.value === '__NEW__') {
+            customInput.classList.remove('d-none');
+            customInput.focus();
+        } else {
+            customInput.classList.add('d-none');
+        }
+    }
+
+    async function saveAllMappings() {
+        const mappings = [];
+        const typeSelect = document.getElementById('manualTypeSelect');
+        const customTypeInput = document.getElementById('customTypeInput');
+        let selectedManualType = typeSelect.value;
+        if (selectedManualType === '__NEW__') {
+            selectedManualType = customTypeInput.value.trim() || 'FP 10';
+        }
+
+        detectedSections.forEach((sec, idx) => {
+            const action = document.getElementById(`action_${idx}`).value;
+            const chapterNum = document.getElementById(`chapter_${idx}`).value;
+            const existingModId = document.getElementById(`existing_mod_${idx}`).value;
+            const tagsStr = document.getElementById(`tags_${idx}`).value;
+            const tags = tagsStr.split(',').map(s => s.trim()).filter(Boolean);
+
+            mappings.push({
+                title: sec.title,
+                level: sec.level,
+                preview: sec.preview,
+                action: action,
+                chapter_num: parseInt(chapterNum),
+                existing_module_id: existingModId ? parseInt(existingModId) : null,
+                tags: tags
+            });
+        });
+
+        try {
+            const res = await fetch('/api/confirm-mapping', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ 
+                    mappings: mappings,
+                    manual_type: selectedManualType
+                })
+            });
+
+            const data = await res.json();
+            if (data.success) {
+                alert(`บันทึกข้อมูลสำเร็จ! เพิ่ม/อัปเดตทั้งหมด ${data.count} หัวข้อเรียบร้อยแล้ว`);
+                window.location.href = '/modules';
+            } else {
+                alert('เกิดข้อผิดพลาดในการบันทึก: ' + (data.error || ''));
+            }
+        } catch (err) {
+            alert('เกิดข้อผิดพลาด: ' + err.message);
+        }
+    }
+</script>
+{% endblock %}

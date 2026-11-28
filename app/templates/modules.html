@@ -1,0 +1,1008 @@
+{% extends "base.html" %}
+
+{% block title %}Content CCMS | IWK Operating Manual{% endblock %}
+
+{% block head %}
+<style>
+    /* Word Navigation Pane Styling */
+    .nav-pane-card {
+        border-radius: 10px;
+        border: 1px solid #CBD5E1;
+        background: #fff;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+    }
+    .nav-pane-header {
+        background-color: #F8FAFC;
+        padding: 10px 14px;
+        border-bottom: 1px solid #E2E8F0;
+        border-top-left-radius: 10px;
+        border-top-right-radius: 10px;
+    }
+    .nav-tree-container {
+        max-height: calc(85vh - 120px);
+        overflow-y: auto;
+        overflow-x: hidden;
+        background: #fff;
+        font-size: 0.86rem;
+    }
+    .nav-tree-node {
+        padding: 6px 8px;
+        display: flex;
+        align-items: center;
+        border-radius: 4px;
+        cursor: pointer;
+        user-select: none;
+        transition: background 0.12s;
+        line-height: 1.35;
+        position: relative;
+    }
+    .nav-tree-node:hover {
+        background-color: #F1F5F9;
+    }
+    .nav-tree-node:hover .nav-edit-btn {
+        opacity: 1;
+    }
+    .nav-tree-node.active {
+        background-color: #E2E8F0;
+        font-weight: 600;
+    }
+    .nav-arrow {
+        width: 18px;
+        height: 18px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        color: #475569;
+        font-size: 0.75rem;
+        transition: transform 0.15s ease;
+    }
+    .nav-arrow:hover {
+        color: #0F172A;
+    }
+    .nav-arrow.collapsed {
+        transform: rotate(-90deg);
+    }
+    .nav-arrow-placeholder {
+        width: 18px;
+        height: 18px;
+        display: inline-block;
+    }
+    .nav-sec-num {
+        font-family: 'Consolas', 'Courier New', monospace;
+        font-weight: 700;
+        color: var(--iwk-blue);
+        margin-right: 6px !important;
+        display: inline-block;
+        white-space: nowrap;
+        flex-shrink: 0;
+        font-variant-numeric: tabular-nums;
+    }
+    /* Fixed min-widths by level so same-level titles align at the exact same vertical column */
+    .nav-level-1 .nav-sec-num { min-width: 24px; }
+    .nav-level-2 .nav-sec-num { min-width: 40px; }
+    .nav-level-3 .nav-sec-num { min-width: 56px; }
+    .nav-level-4 .nav-sec-num { min-width: 72px; }
+    .nav-action-group {
+        opacity: 0;
+        transition: opacity 0.15s;
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        margin-left: auto;
+    }
+    .nav-tree-node:hover .nav-action-group {
+        opacity: 1;
+    }
+    .nav-move-btn {
+        padding: 0 3px;
+        font-size: 0.72rem;
+        line-height: 1;
+        color: #64748B;
+        text-decoration: none;
+    }
+    .nav-move-btn:hover {
+        color: var(--iwk-blue);
+    }
+    .nav-edit-btn {
+        padding: 1px 5px;
+        font-size: 0.75rem;
+    }
+
+    /* Indentations by Level */
+    .nav-level-1 { padding-left: 6px; font-weight: 600; font-size: 0.9rem; }
+    .nav-level-2 { padding-left: 24px; }
+    .nav-level-3 { padding-left: 44px; }
+    .nav-level-4 { padding-left: 64px; }
+
+    /* Sticky Sidebar */
+    .sticky-sidebar {
+        position: sticky;
+        top: 20px;
+        z-index: 90;
+    }
+
+    /* Highlight target row */
+    .module-row.highlight-row {
+        background-color: #EFF6FF !important;
+        border-left: 4px solid var(--iwk-blue) !important;
+        transition: all 0.3s;
+    }
+
+    /* Word Editor Canvas Styling */
+    .word-a4-sheet {
+        background-color: #ffffff;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.12);
+        border: 1px solid #CBD5E1;
+        border-radius: 4px;
+        padding: 45px 55px;
+        min-height: 540px;
+        outline: none;
+        font-family: 'Arial Unicode MS', 'Segoe UI', Arial, sans-serif;
+        font-size: 10.5pt;
+        line-height: 1.6;
+        color: #1E293B;
+    }
+    .word-a4-sheet p {
+        margin-bottom: 10px;
+    }
+    .word-a4-sheet h2, .word-a4-sheet h3, .word-a4-sheet h4 {
+        color: var(--iwk-blue);
+        font-weight: 700;
+        margin-top: 14px;
+        margin-bottom: 8px;
+    }
+    .word-a4-sheet table {
+        width: 100%;
+        margin-bottom: 14px;
+        border-collapse: collapse;
+    }
+    .word-a4-sheet table td, .word-a4-sheet table th {
+        border: 1px solid #CBD5E1;
+        padding: 6px 10px;
+        font-size: 0.95rem;
+    }
+    .word-a4-sheet table th {
+        background-color: #F1F5F9;
+        font-weight: 600;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Top Header -->
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <div>
+        <h3 class="fw-bold mb-1">
+            <i class="bi bi-collection-fill text-primary me-2"></i> คลังเนื้อหาโมดูลาร์ (Content Library & CCMS)
+        </h3>
+        <p class="text-muted mb-0">เรียกดู โครงสร้างสารบัญ (Navigation Pane), แก้ไขเนื้อหาแบบ Word WYSIWYG และจัดการแท็กฟังก์ชัน</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="/standards" class="btn btn-outline-success">
+            <i class="bi bi-diagram-3-fill me-1"></i> ผูก Model & มาตรฐาน (Matrix)
+        </a>
+        <a href="/mapping" class="btn btn-outline-primary">
+            <i class="bi bi-cloud-arrow-up-fill me-1"></i> นำเข้าไฟล์/หัวข้อใหม่
+        </a>
+    </div>
+</div>
+
+<!-- Main 2-Column Layout -->
+<div class="row g-4">
+    <!-- Left Column: Word-Style Navigation Pane -->
+    <div class="col-lg-4">
+        <div class="sticky-sidebar">
+            <div class="nav-pane-card">
+                <div class="nav-pane-header d-flex justify-content-between align-items-center">
+                    <div class="fw-bold text-dark fs-6">
+                        <i class="bi bi-compass-fill text-primary me-1"></i> Navigation (โครงสร้างสารบัญ)
+                    </div>
+                    <div class="d-flex gap-1">
+                        <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size: 0.72rem;" onclick="expandAllNavTree(true)" title="กางทั้งหมด (Expand All)">
+                            <i class="bi bi-chevron-bar-expand"></i> กาง
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size: 0.72rem;" onclick="expandAllNavTree(false)" title="ย่อทั้งหมด (Collapse All)">
+                            <i class="bi bi-chevron-bar-contract"></i> ย่อ
+                        </button>
+                    </div>
+                </div>
+
+                <div class="p-2 border-bottom bg-light">
+                    <!-- Search Box (Word Navigation Style) -->
+                    <div class="input-group input-group-sm mb-2">
+                        <input type="text" class="form-control" id="navSearchInput" placeholder="ค้นหาหัวข้อใน Navigation..." onkeyup="filterNavTree()">
+                        <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
+                    </div>
+                    <!-- Navigation Tabs Bar -->
+                    <div class="d-flex justify-content-between align-items-center px-1">
+                        <span class="text-primary fw-bold small border-bottom border-2 border-primary pb-1">
+                            <i class="bi bi-list-task me-1"></i> Headings ({{ modules|length }})
+                        </span>
+                        <span class="badge bg-light text-muted border small" id="navHeadingCountBadge">{{ modules|length }} หัวข้อ</span>
+                    </div>
+                </div>
+
+                <!-- Collapsible Tree View with Multilevel Numbers -->
+                <div class="nav-tree-container p-2" id="navTreeContainer">
+                    {% for m in modules %}
+                    <div class="nav-tree-node nav-level-{{ m.heading_level }}" 
+                         id="nav_node_{{ m.id }}" 
+                         data-mod-id="{{ m.id }}"
+                         data-sec-num="{{ m.section_num }}"
+                         data-parent-num="{{ m.parent_num }}"
+                         data-level="{{ m.heading_level }}"
+                         data-title="{{ m.title|lower }}"
+                         onclick="handleNavNodeClick({{ m.id }}, '{{ m.section_num }}')">
+                        
+                        <!-- Arrow Toggle for Parent Nodes -->
+                        {% if m.has_children %}
+                        <span class="nav-arrow" id="nav_arrow_{{ m.section_num|replace('.', '_') }}" 
+                              onclick="event.stopPropagation(); toggleNavChildren('{{ m.section_num }}')">
+                            ▼
+                        </span>
+                        {% else %}
+                        <span class="nav-arrow-placeholder"></span>
+                        {% endif %}
+
+                        <!-- Hierarchical Number (e.g. 1, 1.4, 1.4.1) -->
+                        <span class="nav-sec-num">{{ m.section_num }}</span>
+                        <!-- Heading Title -->
+                        <span class="nav-title-text text-truncate flex-grow-1" id="nav_text_{{ m.id }}" title="{{ m.title }}">{{ m.title }}</span>
+
+                        <!-- Mandatory Badge -->
+                        {% if m.is_mandatory %}
+                        <span class="badge bg-danger-subtle text-danger ms-1 me-1" style="font-size: 0.6rem;">Req</span>
+                        {% endif %}
+
+                        <!-- Action Group: Move Up, Move Down & Edit Pencil -->
+                        <div class="nav-action-group">
+                            <button type="button" class="btn btn-sm btn-link nav-move-btn" 
+                                    onclick="event.stopPropagation(); moveModuleNav({{ m.id }}, 'up')" 
+                                    title="เลื่อนขึ้น (Move Up)">
+                                <i class="bi bi-chevron-up"></i>
+                            </button>
+                            <button type="button" class="btn btn-sm btn-link nav-move-btn" 
+                                    onclick="event.stopPropagation(); moveModuleNav({{ m.id }}, 'down')" 
+                                    title="เลื่อนลง (Move Down)">
+                                <i class="bi bi-chevron-down"></i>
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-primary nav-edit-btn ms-1 py-0 px-1" 
+                                    onclick="event.stopPropagation(); openWordEditor({{ m.id }}, '{{ m.section_num }}')" 
+                                    title="แก้ไขเนื้อหาเหมือนใน Word">
+                                <i class="bi bi-pencil-fill"></i>
+                            </button>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column: Search, Filter & Content Modules Table -->
+    <div class="col-lg-8">
+        <!-- Search & Filter Card -->
+        <div class="card card-custom mb-3">
+            <div class="card-body p-3">
+                <!-- Type Filter Tabs -->
+                <div class="d-flex align-items-center gap-2 mb-3 pb-2 border-bottom flex-wrap">
+                    <span class="small fw-bold text-dark"><i class="bi bi-tag-fill text-primary me-1"></i> ประเภทคู่มือ / โมเดล (Type):</span>
+                    <div class="btn-group btn-group-sm" role="group">
+                        <a href="/modules" class="btn {% if selected_type == 'all' %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+                            ทั้งหมด (All)
+                        </a>
+                        {% for t in distinct_types %}
+                        <a href="/modules?manual_type={{ t }}" class="btn {% if selected_type == t %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+                            {{ t }}
+                        </a>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div class="row g-2">
+                    <div class="col-md-5">
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
+                            <input type="text" class="form-control" id="searchBox" placeholder="ค้นหาชื่อหัวข้อ, เนื้อหา หรือคีย์เวิร์ด..." onkeyup="filterModules()">
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <select class="form-select form-select-sm" id="chapterFilter" onchange="filterModules()">
+                            <option value="">-- กรองตามบท (ทุกบท 1-12) --</option>
+                            {% for ch in chapters_list %}
+                            <option value="{{ ch.num }}">บทที่ {{ ch.num }}: {{ ch.title }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <select class="form-select form-select-sm" id="tagFilter" onchange="filterModules()">
+                            <option value="">-- กรองตาม Tag --</option>
+                            {% for tag in all_tags %}
+                            <option value="{{ tag.tag_name }}">{{ tag.tag_name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modules Table / List -->
+        <div class="card card-custom">
+            <div class="card-header-custom d-flex justify-content-between align-items-center py-2 px-3">
+                <span class="fw-bold"><i class="bi bi-layers-fill text-primary me-2"></i> รายการโมดูลเนื้อหา</span>
+                <span class="badge bg-light text-dark border" id="filteredCountBadge">{{ modules|length }} โมดูล</span>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive" style="max-height: 75vh; overflow-y: auto;">
+                    <table class="table table-hover align-middle mb-0" id="modulesTable">
+                        <thead class="table-light sticky-top" style="z-index: 5;">
+                            <tr>
+                                <th class="ps-3" style="width: 75px;">บท</th>
+                                <th style="width: 80px;">เลขข้อ</th>
+                                <th>ชื่อหัวข้อ / เนื้อหาย่อ</th>
+                                <th style="width: 220px;">Function Tags</th>
+                                <th style="width: 100px;">สถานะ</th>
+                                <th class="text-end pe-3" style="width: 160px;">การจัดการ</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for m in modules %}
+                            <tr class="module-row" 
+                                id="module_row_{{ m.id }}"
+                                data-chapter="{{ m.chapter_num }}" 
+                                data-title="{{ m.title|lower }}" 
+                                data-preview="{{ m.content_preview|lower }}"
+                                data-tags="{{ m.tags|join(' ')|lower }}"
+                                data-type="{{ m.manual_type|lower if m.manual_type else 'fp 10' }}">
+                                <td class="ps-3">
+                                    <span class="badge bg-primary">Ch {{ m.chapter_num }}</span>
+                                </td>
+                                <td>
+                                    <span class="font-monospace fw-bold {% if m.heading_level == 1 %}text-primary{% else %}text-secondary{% endif %}">
+                                        {{ m.section_num }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <div class="fw-bold cursor-pointer text-dark" onclick="openWordEditor({{ m.id }}, '{{ m.section_num }}')" title="คลิกเพื่อเปิด Word Editor แก้ไขเนื้อหา">
+                                        {% if m.heading_level == 3 %}&nbsp;&nbsp;↳ {% elif m.heading_level == 2 %}&nbsp;• {% endif %}
+                                        <span id="main_title_{{ m.id }}">{{ m.title }}</span>
+                                    </div>
+                                    <div class="text-muted small text-truncate cursor-pointer" style="max-width: 420px;" id="main_preview_{{ m.id }}" onclick="openWordEditor({{ m.id }}, '{{ m.section_num }}')" title="คลิกเพื่อเปิด Word Editor">
+                                        {{ m.content_preview }}
+                                    </div>
+                                </td>
+                                <td>
+                                    <div id="main_tags_{{ m.id }}">
+                                        {% for t in m.tags %}
+                                            {% if t.startswith('Model:') %}
+                                                <span class="tag-badge tag-blue fw-semibold">{{ t }}</span>
+                                            {% elif t.startswith('Standard:') %}
+                                                <span class="tag-badge tag-emerald fw-semibold">{{ t }}</span>
+                                            {% else %}
+                                                <span class="tag-badge tag-slate">{{ t }}</span>
+                                            {% endif %}
+                                        {% endfor %}
+                                    </div>
+                                </td>
+                                <td>
+                                    <span id="main_mandatory_{{ m.id }}">
+                                        {% if m.is_mandatory %}
+                                        <span class="badge bg-danger-subtle text-danger border border-danger-subtle">MANDATORY</span>
+                                        {% else %}
+                                        <span class="badge bg-secondary-subtle text-secondary">OPTIONAL</span>
+                                        {% endif %}
+                                    </span>
+                                </td>
+                                <td class="text-end pe-3">
+                                    <div class="btn-group btn-group-sm me-1">
+                                        <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size: 0.72rem;" 
+                                                onclick="moveModuleNav({{ m.id }}, 'up')" title="เลื่อนขึ้น (Move Up)">
+                                            <i class="bi bi-chevron-up"></i>
+                                        </button>
+                                        <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size: 0.72rem;" 
+                                                onclick="moveModuleNav({{ m.id }}, 'down')" title="เลื่อนลง (Move Down)">
+                                            <i class="bi bi-chevron-down"></i>
+                                        </button>
+                                    </div>
+                                    <div class="btn-group btn-group-sm">
+                                        <!-- Open Word Editor -->
+                                        <button type="button" class="btn btn-primary btn-sm py-0 px-2" style="font-size: 0.78rem;" 
+                                                onclick="openWordEditor({{ m.id }}, '{{ m.section_num }}')" 
+                                                title="เปิด Word Editor แก้ไขเนื้อหา">
+                                            <i class="bi bi-pencil-square me-1"></i> แก้ไขเนื้อหา
+                                        </button>
+                                        <!-- Edit Tags Modal -->
+                                        <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size: 0.78rem;" 
+                                                onclick="openEditModal({{ m.id }}, '{{ m.title|replace('\'', '\\\'') }}', '{{ m.content_preview|replace('\'', '\\\'')|replace('\n', ' ') }}', {{ m.tags|tojson }}, {{ 1 if m.is_mandatory else 0 }})"
+                                                title="แก้ไขแท็กและส่วนบังคับ">
+                                            <i class="bi bi-tags"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ======================================================== -->
+<!-- Word Document Editor Modal (WYSIWYG Word Style)           -->
+<!-- ======================================================== -->
+<div class="modal fade" id="wordEditorModal" tabindex="-1" data-bs-backdrop="static">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+        <div class="modal-content border-0 shadow-lg" style="height: 92vh;">
+            <!-- Modal Header -->
+            <div class="modal-header py-2 px-3 text-white" style="background-color: var(--iwk-navy); border-bottom: 2px solid var(--iwk-accent);">
+                <div class="d-flex align-items-center gap-2">
+                    <i class="bi bi-file-earmark-richtext-fill text-primary-subtle fs-4"></i>
+                    <div>
+                        <div class="fw-bold" style="font-size: 1.05rem;">
+                            Word Document Editor — <span id="editorSectionNum" class="text-warning font-monospace"></span> <span id="editorTitleDisplay"></span>
+                        </div>
+                        <div class="small text-white-50" id="editorChapterDisplay">บทที่ ...</div>
+                    </div>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <button type="button" class="btn btn-outline-light btn-sm" onclick="resetToMasterContent()" title="คืนค่าเดิมจากแม่แบบ Master">
+                        <i class="bi bi-arrow-counterclockwise me-1"></i> คืนค่าเดิม (Reset)
+                    </button>
+                    <button type="button" class="btn btn-success btn-sm px-3 fw-bold shadow-sm" onclick="saveWordEditorContent()">
+                        <i class="bi bi-check2-circle me-1"></i> บันทึกการแก้ไข (Save)
+                    </button>
+                    <button type="button" class="btn btn-close btn-close-white ms-2" data-bs-dismiss="modal"></button>
+                </div>
+            </div>
+
+            <!-- Word-style Ribbon Toolbar -->
+            <div class="p-2 border-bottom bg-light d-flex flex-wrap align-items-center gap-2" id="wordRibbonToolbar">
+                <!-- Undo / Redo -->
+                <div class="btn-group btn-group-sm">
+                    <button type="button" class="btn btn-outline-secondary" onclick="document.execCommand('undo')" title="เลิกทำ (Ctrl+Z)"><i class="bi bi-arrow-counterclockwise"></i></button>
+                    <button type="button" class="btn btn-outline-secondary" onclick="document.execCommand('redo')" title="ทำซ้ำ (Ctrl+Y)"><i class="bi bi-arrow-clockwise"></i></button>
+                </div>
+
+                <div class="vr"></div>
+
+                <!-- Style Selector -->
+                <select class="form-select form-select-sm" style="width: 170px;" onchange="applyWordStyle(this.value)">
+                    <option value="p">Normal (Fliesstext)</option>
+                    <option value="h2">Heading 2 (หัวข้อ 2)</option>
+                    <option value="h3">Heading 3 (หัวข้อ 3)</option>
+                    <option value="h4">Heading 4 (หัวข้อ 4)</option>
+                </select>
+
+                <div class="vr"></div>
+
+                <!-- Formatting Buttons -->
+                <div class="btn-group btn-group-sm">
+                    <button type="button" class="btn btn-outline-secondary" onclick="document.execCommand('bold')" title="ตัวหนา (Ctrl+B)"><i class="bi bi-type-bold"></i></button>
+                    <button type="button" class="btn btn-outline-secondary" onclick="document.execCommand('italic')" title="ตัวเอียง (Ctrl+I)"><i class="bi bi-type-italic"></i></button>
+                    <button type="button" class="btn btn-outline-secondary" onclick="document.execCommand('underline')" title="ขีดเส้นใต้ (Ctrl+U)"><i class="bi bi-type-underline"></i></button>
+                    <button type="button" class="btn btn-outline-secondary" onclick="document.execCommand('strikeThrough')" title="ขีดฆ่า"><i class="bi bi-type-strikethrough"></i></button>
+                </div>
+
+                <div class="vr"></div>
+
+                <!-- Lists -->
+                <div class="btn-group btn-group-sm">
+                    <button type="button" class="btn btn-outline-secondary" onclick="document.execCommand('insertUnorderedList')" title="ลำดับสัญลักษณ์"><i class="bi bi-list-ul"></i></button>
+                    <button type="button" class="btn btn-outline-secondary" onclick="document.execCommand('insertOrderedList')" title="ลำดับตัวเลข"><i class="bi bi-list-ol"></i></button>
+                </div>
+
+                <div class="vr"></div>
+
+                <!-- Insert Tools: Table, Image & Callouts -->
+                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="insertTableAtCursor()" title="แทรกตารางมาตรฐาน">
+                    <i class="bi bi-table me-1"></i> ตาราง
+                </button>
+                <input type="file" id="wordImageInput" accept="image/*" style="display:none;" onchange="uploadAndInsertImage(event)">
+                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="document.getElementById('wordImageInput').click()" title="แทรกรูปภาพ">
+                    <i class="bi bi-image me-1"></i> รูปภาพ
+                </button>
+                <div class="btn-group btn-group-sm">
+                    <button type="button" class="btn btn-outline-warning text-dark" onclick="insertCallout('warning')" title="แทรกกล่องคำเตือนสีส้ม (WARNING)">
+                        <i class="bi bi-exclamation-triangle-fill text-warning me-1"></i> คำเตือน
+                    </button>
+                    <button type="button" class="btn btn-outline-primary" onclick="insertCallout('info')" title="แทรกกล่องข้อมูลสีน้ำเงิน (INFORMATION)">
+                        <i class="bi bi-info-circle-fill text-primary me-1"></i> ข้อมูล
+                    </button>
+                </div>
+
+                <!-- Heading Title Rename Input -->
+                <div class="ms-auto d-flex align-items-center gap-2">
+                    <span class="small fw-semibold text-secondary">ชื่อหัวข้อ:</span>
+                    <input type="text" class="form-control form-control-sm" id="editorTitleInput" style="width: 260px;" placeholder="ชื่อหัวข้อ...">
+                </div>
+            </div>
+
+            <!-- Editor Body: Word A4 Sheet Canvas -->
+            <div class="modal-body p-4" style="background-color: #E2E8F0; overflow-y: auto;">
+                <div class="d-flex justify-content-center">
+                    <div style="width: 820px; max-width: 100%;">
+                        <!-- Visual Header Simulation -->
+                        <div class="d-flex justify-content-between text-muted small mb-2 px-1 font-monospace" style="font-size: 0.75rem;">
+                            <span>IWK FP 10 Operating Manual (A4)</span>
+                            <span>Fliesstext 10pt (Arial Unicode MS)</span>
+                        </div>
+
+                        <!-- Editable Content Canvas -->
+                        <div id="wordCanvas" class="word-a4-sheet" contenteditable="true" spellcheck="false">
+                            <!-- Injected dynamically -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ======================================================== -->
+<!-- Edit Tags & Metadata Modal                                -->
+<!-- ======================================================== -->
+<div class="modal fade" id="editModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title"><i class="bi bi-pencil-square me-2"></i> แก้ไขแท็กฟังก์ชันและสเปก</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="editModuleId">
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">ชื่อหัวข้อ (Title)</label>
+                    <input type="text" class="form-control" id="editTitle" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">เนื้อหาย่อ (Content Preview)</label>
+                    <textarea class="form-control" id="editPreview" rows="3"></textarea>
+                </div>
+                <div class="mb-3">
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" id="editMandatory">
+                        <label class="form-check-label fw-semibold" for="editMandatory">ตั้งเป็นส่วนบังคับ (Mandatory Section - จะถูกรวมในทุกเล่ม)</label>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">เลือก Function Tags ที่เกี่ยวข้อง</label>
+                    <div class="p-2 border rounded bg-light" style="max-height: 220px; overflow-y: auto;">
+                        <div class="row g-2" id="tagsCheckboxContainer">
+                            {% for tag in all_tags %}
+                            <div class="col-md-6">
+                                <div class="form-check">
+                                    <input class="form-check-input edit-tag-cb" type="checkbox" value="{{ tag.tag_name }}" id="tag_cb_{{ loop.index }}">
+                                    <label class="form-check-label small" for="tag_cb_{{ loop.index }}">
+                                        {% if tag.tag_name.startswith('Model:') %}
+                                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle">{{ tag.tag_name }}</span>
+                                        {% elif tag.tag_name.startswith('Standard:') %}
+                                            <span class="badge bg-success-subtle text-success border border-success-subtle">{{ tag.tag_name }}</span>
+                                        {% else %}
+                                            {{ tag.tag_name }}
+                                        {% endif %}
+                                    </label>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">ยกเลิก</button>
+                <button type="button" class="btn btn-primary" onclick="saveModuleEdit()">
+                    <i class="bi bi-save me-1"></i> บันทึกข้อมูล
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let currentEditorModuleId = null;
+
+    // Filter Modules in Right Table
+    function filterModules() {
+        const query = document.getElementById('searchBox').value.toLowerCase().trim();
+        const ch = document.getElementById('chapterFilter').value;
+        const tag = document.getElementById('tagFilter').value.toLowerCase();
+
+        let visibleCount = 0;
+        document.querySelectorAll('.module-row').forEach(row => {
+            const title = row.getAttribute('data-title') || '';
+            const preview = row.getAttribute('data-preview') || '';
+            const rowCh = row.getAttribute('data-chapter') || '';
+            const rowTags = row.getAttribute('data-tags') || '';
+
+            const matchQuery = !query || title.includes(query) || preview.includes(query);
+            const matchCh = !ch || rowCh === ch;
+            const matchTag = !tag || rowTags.includes(tag);
+
+            if (matchQuery && matchCh && matchTag) {
+                row.style.display = '';
+                visibleCount++;
+            } else {
+                row.style.display = 'none';
+            }
+        });
+
+        document.getElementById('filteredCountBadge').textContent = `${visibleCount} โมดูล`;
+    }
+
+    // ========================================================
+    // WORD-STYLE NAVIGATION PANE LOGIC
+    // ========================================================
+    function handleNavNodeClick(modId, secNum) {
+        document.querySelectorAll('.nav-tree-node').forEach(n => n.classList.remove('active'));
+        const node = document.getElementById(`nav_node_${modId}`);
+        if (node) node.classList.add('active');
+
+        // Scroll and highlight in main table
+        const row = document.getElementById(`module_row_${modId}`);
+        if (row) {
+            row.style.display = '';
+            row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            
+            document.querySelectorAll('.module-row').forEach(r => r.classList.remove('highlight-row'));
+            row.classList.add('highlight-row');
+            setTimeout(() => {
+                row.classList.remove('highlight-row');
+            }, 3000);
+        }
+    }
+
+    function toggleNavChildren(secNum) {
+        const safeId = secNum.replace(/\./g, '_');
+        const arrowEl = document.getElementById(`nav_arrow_${safeId}`);
+        if (!arrowEl) return;
+        const isCollapsed = arrowEl.classList.contains('collapsed');
+
+        if (isCollapsed) {
+            arrowEl.classList.remove('collapsed');
+            arrowEl.textContent = '▼';
+        } else {
+            arrowEl.classList.add('collapsed');
+            arrowEl.textContent = '▶';
+        }
+
+        const prefix = secNum + '.';
+        document.querySelectorAll('.nav-tree-node').forEach(node => {
+            const nodeSec = node.getAttribute('data-sec-num') || '';
+            if (nodeSec.startsWith(prefix)) {
+                node.style.display = isCollapsed ? 'flex' : 'none';
+            }
+        });
+    }
+
+    function expandAllNavTree(expand) {
+        document.querySelectorAll('.nav-arrow').forEach(arrow => {
+            if (expand) {
+                arrow.classList.remove('collapsed');
+                arrow.textContent = '▼';
+            } else {
+                arrow.classList.add('collapsed');
+                arrow.textContent = '▶';
+            }
+        });
+
+        document.querySelectorAll('.nav-tree-node').forEach(node => {
+            const lvl = parseInt(node.getAttribute('data-level') || '1');
+            if (lvl === 1) {
+                node.style.display = 'flex';
+            } else {
+                node.style.display = expand ? 'flex' : 'none';
+            }
+        });
+    }
+
+    function filterNavTree() {
+        const query = document.getElementById('navSearchInput').value.toLowerCase().trim();
+        let matchCount = 0;
+
+        document.querySelectorAll('.nav-tree-node').forEach(node => {
+            const title = node.getAttribute('data-title') || '';
+            const secNum = node.getAttribute('data-sec-num') || '';
+            const matches = !query || title.includes(query) || secNum.includes(query);
+
+            if (matches) {
+                node.style.display = 'flex';
+                matchCount++;
+            } else {
+                node.style.display = 'none';
+            }
+        });
+
+        document.getElementById('navHeadingCountBadge').textContent = `${matchCount} หัวข้อ`;
+    }
+
+    // ========================================================
+    // WORD DOCUMENT EDITOR (WYSIWYG)
+    // ========================================================
+    async function openWordEditor(modId, secNum) {
+        currentEditorModuleId = modId;
+        const modalEl = new bootstrap.Modal(document.getElementById('wordEditorModal'));
+        modalEl.show();
+
+        document.getElementById('editorSectionNum').textContent = secNum || '';
+        document.getElementById('editorTitleDisplay').textContent = 'กำลังโหลด...';
+        document.getElementById('editorChapterDisplay').textContent = '';
+        document.getElementById('wordCanvas').innerHTML = '<div class="text-center py-5 text-muted"><span class="spinner-border spinner-border-sm me-2"></span> กำลังดึงเนื้อหาจากแม่แบบ Word...</div>';
+
+        try {
+            const res = await fetch(`/api/modules/${modId}/content`);
+            const data = await res.json();
+            if (data.success && data.content_html) {
+                document.getElementById('editorTitleInput').value = data.title;
+                document.getElementById('editorTitleDisplay').textContent = data.title;
+                document.getElementById('editorChapterDisplay').textContent = `บทที่ ${data.chapter_num}`;
+                document.getElementById('wordCanvas').innerHTML = data.content_html;
+            } else {
+                const fallbackTitle = document.getElementById(`main_title_${modId}`) ? document.getElementById(`main_title_${modId}`).textContent.trim() : 'Module';
+                const fallbackPreview = document.getElementById(`main_preview_${modId}`) ? document.getElementById(`main_preview_${modId}`).textContent.trim() : '';
+                document.getElementById('editorTitleInput').value = fallbackTitle;
+                document.getElementById('editorTitleDisplay').textContent = fallbackTitle;
+                document.getElementById('wordCanvas').innerHTML = `<h3>${fallbackTitle}</h3><p>${fallbackPreview}</p>`;
+            }
+        } catch (err) {
+            const fallbackTitle = document.getElementById(`main_title_${modId}`) ? document.getElementById(`main_title_${modId}`).textContent.trim() : 'Module';
+            const fallbackPreview = document.getElementById(`main_preview_${modId}`) ? document.getElementById(`main_preview_${modId}`).textContent.trim() : '';
+            document.getElementById('editorTitleInput').value = fallbackTitle;
+            document.getElementById('editorTitleDisplay').textContent = fallbackTitle;
+            document.getElementById('wordCanvas').innerHTML = `<h3>${fallbackTitle}</h3><p>${fallbackPreview}</p>`;
+        }
+    }
+
+    async function saveWordEditorContent() {
+        if (!currentEditorModuleId) return;
+
+        const title = document.getElementById('editorTitleInput').value.trim();
+        const contentHtml = document.getElementById('wordCanvas').innerHTML;
+
+        try {
+            const res = await fetch(`/api/modules/${currentEditorModuleId}/content`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    title: title,
+                    content_html: contentHtml
+                })
+            });
+
+            const data = await res.json();
+            if (data.success) {
+                // Live update in Table
+                const mainTitle = document.getElementById(`main_title_${currentEditorModuleId}`);
+                if (mainTitle) mainTitle.textContent = title;
+                const mainPreview = document.getElementById(`main_preview_${currentEditorModuleId}`);
+                if (mainPreview) mainPreview.textContent = data.preview;
+
+                // Live update in Navigation Pane
+                const navText = document.getElementById(`nav_text_${currentEditorModuleId}`);
+                if (navText) navText.textContent = title;
+
+                bootstrap.Modal.getInstance(document.getElementById('wordEditorModal')).hide();
+                alert('บันทึกการแก้ไขเนื้อหาเรียบร้อยแล้ว!');
+            } else {
+                alert('เกิดข้อผิดพลาดในการบันทึก: ' + (data.error || ''));
+            }
+        } catch (err) {
+            alert('เกิดข้อผิดพลาด: ' + err.message);
+        }
+    }
+
+    async function resetToMasterContent() {
+        if (!currentEditorModuleId) return;
+        if (!confirm('คุณต้องการคืนค่าเนื้อหากลับเป็นต้นฉบับจาก Master Manual ใช่หรือไม่?')) return;
+
+        try {
+            const res = await fetch(`/api/modules/${currentEditorModuleId}/reset`, { method: 'POST' });
+            const data = await res.json();
+            if (data.success) {
+                document.getElementById('wordCanvas').innerHTML = data.content_html;
+                alert('คืนค่าเนื้อหาจาก Master เรียบร้อยแล้ว');
+            }
+        } catch (err) {
+            alert('เกิดข้อผิดพลาด: ' + err.message);
+        }
+    }
+
+    function applyWordStyle(tag) {
+        document.execCommand('formatBlock', false, tag);
+    }
+
+    function insertTableAtCursor() {
+        const tableHtml = `
+            <table class="table table-bordered table-sm my-3">
+                <thead>
+                    <tr><th>หัวข้อตาราง 1</th><th>หัวข้อตาราง 2</th><th>หัวข้อตาราง 3</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td>ข้อมูลแถว 1</td><td>ข้อมูลแถว 1</td><td>ข้อมูลแถว 1</td></tr>
+                    <tr><td>ข้อมูลแถว 2</td><td>ข้อมูลแถว 2</td><td>ข้อมูลแถว 2</td></tr>
+                </tbody>
+            </table>
+            <p></p>
+        `;
+        document.execCommand('insertHTML', false, tableHtml);
+    }
+
+    async function uploadAndInsertImage(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        
+        const formData = new FormData();
+        formData.append('image', file);
+
+        try {
+            const res = await fetch('/api/upload-image', {
+                method: 'POST',
+                body: formData
+            });
+            const data = await res.json();
+            if (data.success && data.url) {
+                const imgHtml = `
+                    <div class="my-3 text-center">
+                        <img src="${data.url}" class="img-fluid rounded border shadow-sm" style="max-height: 400px; object-fit: contain;" alt="User Image">
+                    </div>
+                    <p></p>
+                `;
+                document.execCommand('insertHTML', false, imgHtml);
+            } else {
+                alert('ไม่สามารถอัปโหลดรูปภาพได้: ' + (data.error || ''));
+            }
+        } catch (err) {
+            alert('เกิดข้อผิดพลาดในการอัปโหลดรูปภาพ: ' + err.message);
+        } finally {
+            event.target.value = '';
+        }
+    }
+
+    function insertCallout(type) {
+        let calloutHtml = '';
+        if (type === 'warning') {
+            calloutHtml = `
+                <div class="callout-box callout-warning p-3 my-3 border border-start border-4 border-warning rounded bg-warning-subtle text-dark">
+                    <div class="fw-bold text-uppercase d-flex align-items-center mb-1 text-warning">
+                        <i class="bi bi-exclamation-triangle-fill me-2 fs-5"></i> WARNING
+                    </div>
+                    <div>ระบุข้อความคำเตือนเกี่ยวกับความปลอดภัยที่นี่ เช่น อันตรายจากชิ้นส่วนเคลื่อนที่หรือความร้อน</div>
+                </div>
+                <p></p>
+            `;
+        } else if (type === 'info') {
+            calloutHtml = `
+                <div class="callout-box callout-info p-3 my-3 border border-start border-4 border-info rounded bg-info-subtle text-dark">
+                    <div class="fw-bold text-uppercase d-flex align-items-center mb-1 text-info">
+                        <i class="bi bi-info-circle-fill me-2 fs-5"></i> INFORMATION
+                    </div>
+                    <div>ระบุข้อมูลข้อแนะนำสำคัญในการใช้งานเครื่องจักรที่นี่</div>
+                </div>
+                <p></p>
+            `;
+        }
+        document.execCommand('insertHTML', false, calloutHtml);
+    }
+
+    // ========================================================
+    // TAGS & METADATA MODAL
+    // ========================================================
+    function openEditModal(id, title, preview, tags, isMandatory) {
+        document.getElementById('editModuleId').value = id;
+        document.getElementById('editTitle').value = title;
+        document.getElementById('editPreview').value = preview;
+        document.getElementById('editMandatory').checked = isMandatory === 1;
+
+        const currentTags = Array.isArray(tags) ? tags : [];
+        document.querySelectorAll('.edit-tag-cb').forEach(cb => {
+            cb.checked = currentTags.includes(cb.value);
+        });
+
+        const modal = new bootstrap.Modal(document.getElementById('editModal'));
+        modal.show();
+    }
+
+    async function saveModuleEdit() {
+        const id = document.getElementById('editModuleId').value;
+        const title = document.getElementById('editTitle').value.trim();
+        const preview = document.getElementById('editPreview').value.trim();
+        const isMandatory = document.getElementById('editMandatory').checked;
+        const selectedTags = Array.from(document.querySelectorAll('.edit-tag-cb:checked')).map(cb => cb.value);
+
+        try {
+            const res = await fetch(`/api/modules/${id}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    title: title,
+                    content_preview: preview,
+                    is_mandatory: isMandatory,
+                    tags: selectedTags
+                })
+            });
+
+            const data = await res.json();
+            if (data.success) {
+                // Live update in row
+                const titleEl = document.getElementById(`main_title_${id}`);
+                if (titleEl) titleEl.textContent = title;
+                const prevEl = document.getElementById(`main_preview_${id}`);
+                if (prevEl) prevEl.textContent = preview;
+
+                // Live update tags container
+                const tagsContainer = document.getElementById(`main_tags_${id}`);
+                if (tagsContainer) {
+                    tagsContainer.innerHTML = selectedTags.map(t => {
+                        if (t.startsWith('Model:')) return `<span class="tag-badge tag-blue fw-semibold">${t}</span>`;
+                        if (t.startsWith('Standard:')) return `<span class="tag-badge tag-emerald fw-semibold">${t}</span>`;
+                        return `<span class="tag-badge tag-slate">${t}</span>`;
+                    }).join(' ');
+                }
+
+                // Live update mandatory
+                const mandEl = document.getElementById(`main_mandatory_${id}`);
+                if (mandEl) {
+                    mandEl.innerHTML = isMandatory 
+                        ? '<span class="badge bg-danger-subtle text-danger border border-danger-subtle">MANDATORY</span>'
+                        : '<span class="badge bg-secondary-subtle text-secondary">OPTIONAL</span>';
+                }
+
+                // Live update in Navigation pane
+                const navText = document.getElementById(`nav_text_${id}`);
+                if (navText) navText.textContent = title;
+
+                bootstrap.Modal.getInstance(document.getElementById('editModal')).hide();
+                alert('บันทึกแท็กและข้อมูลโมดูลเรียบร้อยแล้ว!');
+            } else {
+                alert('เกิดข้อผิดพลาดในการบันทึก: ' + (data.error || ''));
+            }
+        } catch (err) {
+            alert('เกิดข้อผิดพลาด: ' + err.message);
+        }
+    }
+
+    async function moveModuleNav(modId, direction) {
+        try {
+            const res = await fetch(`/api/modules/${modId}/move`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ direction: direction })
+            });
+            const data = await res.json();
+            if (data.success) {
+                // Save current scroll position
+                sessionStorage.setItem('navScrollPos', document.getElementById('navTreeContainer')?.scrollTop || 0);
+                sessionStorage.setItem('lastMovedModId', modId);
+                location.reload();
+            } else {
+                alert('ไม่สามารถเลื่อนได้: ' + (data.error || ''));
+            }
+        } catch (err) {
+            alert('เกิดข้อผิดพลาดในการเลื่อนหัวข้อ: ' + err.message);
+        }
+    }
+
+    // Initialize on load
+    document.addEventListener('DOMContentLoaded', () => {
+        // Restore navigation scroll position if previously moved
+        const savedPos = sessionStorage.getItem('navScrollPos');
+        if (savedPos && document.getElementById('navTreeContainer')) {
+            document.getElementById('navTreeContainer').scrollTop = parseInt(savedPos);
+            sessionStorage.removeItem('navScrollPos');
+        }
+        const lastId = sessionStorage.getItem('lastMovedModId');
+        if (lastId) {
+            const node = document.getElementById(`nav_node_${lastId}`);
+            if (node) {
+                node.style.backgroundColor = '#FEF3C7';
+                setTimeout(() => { node.style.backgroundColor = ''; }, 2200);
+            }
+            sessionStorage.removeItem('lastMovedModId');
+        }
+    });
+</script>
+{% endblock %}

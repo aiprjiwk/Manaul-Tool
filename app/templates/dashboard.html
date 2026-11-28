@@ -1,0 +1,261 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard | IWK Manual Generator & CCMS{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">ภาพรวมระบบและสถานะคู่มือ (Dashboard)</h3>
+        <p class="text-muted mb-0">ระบบสร้างและบำรุงรักษาคู่มือ IWK Operating Manual แบบโมดูลาร์ (Component CMS)</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="/generate" class="btn btn-iwk-accent">
+            <i class="bi bi-magic me-1"></i> สร้างคู่มือเล่มใหม่ (Generate)
+        </a>
+        <a href="/mapping" class="btn btn-outline-secondary">
+            <i class="bi bi-upload me-1"></i> Map ไฟล์ใหม่เข้า DB
+        </a>
+    </div>
+</div>
+
+<!-- Key Metric Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card card-custom p-3 border-start border-4 border-primary">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="text-muted small fw-semibold text-uppercase">โมดูลเนื้อหาทั้งหมด</div>
+                    <h2 class="fw-bold text-primary mb-0">{{ total_modules }}</h2>
+                    <div class="text-muted small">ครอบคลุม 12 บทมาตรฐาน</div>
+                </div>
+                <div class="fs-1 text-primary opacity-25">
+                    <i class="bi bi-file-earmark-text"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card card-custom p-3 border-start border-4 border-success">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="text-muted small fw-semibold text-uppercase">ฟังก์ชันแท็ก (Function Tags)</div>
+                    <h2 class="fw-bold text-success mb-0">{{ total_tags }}</h2>
+                    <div class="text-muted small">สถานี, การปิดหลอด, ออปชัน</div>
+                </div>
+                <div class="fs-1 text-success opacity-25">
+                    <i class="bi bi-tags"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card card-custom p-3 border-start border-4 border-warning">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="text-muted small fw-semibold text-uppercase">คู่มือที่ Generate แล้ว</div>
+                    <h2 class="fw-bold text-warning mb-0">{{ total_generated }}</h2>
+                    <div class="text-muted small">พร้อมส่งออก .docx & .pdf</div>
+                </div>
+                <div class="fs-1 text-warning opacity-25">
+                    <i class="bi bi-journal-check"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card card-custom p-3 border-start border-4 border-info">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="text-muted small fw-semibold text-uppercase">ไฟล์ต้นฉบับ Master Doc</div>
+                    <h5 class="fw-bold text-info mb-0 text-truncate" title="55962 IWK FP 10">FP 10 Manual</h5>
+                    <div class="text-muted small">ขนาด ~30 MB (405 รูป)</div>
+                </div>
+                <div class="fs-1 text-info opacity-25">
+                    <i class="bi bi-shield-check"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Architecture & Status Section -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-7">
+        <div class="card card-custom h-100">
+            <div class="card-header-custom d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-cpu-fill text-primary me-2"></i> สรุปการตรวจสอบ 11 องค์ประกอบเอกสาร (Document Specs)</span>
+                <span class="badge bg-success-subtle text-success">Compliant</span>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <div class="d-flex align-items-start gap-2">
+                            <i class="bi bi-check-circle-fill text-success fs-5"></i>
+                            <div>
+                                <div class="fw-semibold">1. Template & Margins</div>
+                                <div class="text-muted small">IWK_Template_en1 A4, ขอบกระดาษเท่ากันทุกบท</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="d-flex align-items-start gap-2">
+                            <i class="bi bi-check-circle-fill text-success fs-5"></i>
+                            <div>
+                                <div class="fw-semibold">2. IWK Text Styles</div>
+                                <div class="text-muted small">Fliesstext 10pt เยื้อง 85pt, IWK HA Normal, TabellenZelle</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="d-flex align-items-start gap-2">
+                            <i class="bi bi-check-circle-fill text-success fs-5"></i>
+                            <div>
+                                <div class="fw-semibold">3. Multilevel Lists</div>
+                                <div class="text-muted small">1 → 1.4 → 1.4.1 → 1.4.1.8 เรียงลำดับอัตโนมัติ</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="d-flex align-items-start gap-2">
+                            <i class="bi bi-check-circle-fill text-success fs-5"></i>
+                            <div>
+                                <div class="fw-semibold">4. Odd-Page Section Breaks</div>
+                                <div class="text-muted small">ทุกบทหลักเริ่มหน้าขวา (หน้าคี่) แบบหนังสือคู่</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="d-flex align-items-start gap-2">
+                            <i class="bi bi-check-circle-fill text-success fs-5"></i>
+                            <div>
+                                <div class="fw-semibold">5. Odd/Even Headers & Footers</div>
+                                <div class="text-muted small">กล่องสีน้ำเงินสลับซ้าย-ขวา พร้อมโลโก้และข้อมูล Order</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="d-flex align-items-start gap-2">
+                            <i class="bi bi-check-circle-fill text-success fs-5"></i>
+                            <div>
+                                <div class="fw-semibold">6. Auto Fields & Ctrl+A F9</div>
+                                <div class="text-muted small">PAGE/NUMPAGES, STYLEREF อัปเดตผ่าน Word COM</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="d-flex align-items-start gap-2">
+                            <i class="bi bi-check-circle-fill text-success fs-5"></i>
+                            <div>
+                                <div class="fw-semibold">7. Master & Chapter TOC</div>
+                                <div class="text-muted small">สารบัญหลักทั้งเล่ม + สารบัญย่อยประจำบท</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="d-flex align-items-start gap-2">
+                            <i class="bi bi-check-circle-fill text-success fs-5"></i>
+                            <div>
+                                <div class="fw-semibold">8. Safety Callout Tables</div>
+                                <div class="text-muted small">WARNING (แถบส้ม) และ INFORMATION (แถบน้ำเงิน)</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Action / Generate Preview -->
+    <div class="col-lg-5">
+        <div class="card card-custom h-100">
+            <div class="card-header-custom">
+                <i class="bi bi-lightning-charge-fill text-warning me-2"></i> สร้างด่วน (Quick Manual Generation)
+            </div>
+            <div class="card-body">
+                <form action="/generate" method="GET">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">ชื่อลูกค้า (Customer)</label>
+                        <input type="text" class="form-control" name="customer" placeholder="e.g. Novartis, Germany" value="Customer, XX">
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Order Number</label>
+                            <input type="text" class="form-control" name="order_no" value="55963">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Serial Number</label>
+                            <input type="text" class="form-control" name="serial_no" value="305">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">รุ่นเครื่องจักร (Machine Model)</label>
+                        <select class="form-select" name="machine_model">
+                            <option value="IWK FP 10" selected>IWK FP 10 (Tube Filling & Sealing)</option>
+                            <option value="IWK FP 20">IWK FP 20 (High Speed)</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-iwk w-100 py-2">
+                        <i class="bi bi-sliders me-1"></i> ไปหน้าเลือกฟังก์ชัน & สร้างเอกสาร
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Generated Manuals Table -->
+<div class="card card-custom">
+    <div class="card-header-custom d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-clock-history text-secondary me-2"></i> ประวัติการ Generate คู่มือล่าสุด (Recent Manuals)</span>
+        <a href="/generate" class="btn btn-sm btn-outline-primary">สร้างใหม่</a>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-3">Order No.</th>
+                        <th>ลูกค้า (Customer)</th>
+                        <th>รุ่นเครื่อง</th>
+                        <th>เวอร์ชัน</th>
+                        <th>จำนวนโมดูล</th>
+                        <th>สร้างเมื่อ</th>
+                        <th class="text-end pe-3">ดาวน์โหลด</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if recent_orders %}
+                        {% for ord in recent_orders %}
+                        <tr>
+                            <td class="ps-3 fw-bold text-primary">{{ ord.order_no }}</td>
+                            <td>{{ ord.customer_name }}</td>
+                            <td><span class="badge bg-light text-dark border">{{ ord.machine_model }}</span></td>
+                            <td>v{{ ord.doc_version }}</td>
+                            <td><span class="badge bg-info-subtle text-info">{{ ord.selected_modules_count }} โมดูล</span></td>
+                            <td class="small text-muted">{{ ord.created_at[:19].replace('T', ' ') }}</td>
+                            <td class="text-end pe-3">
+                                <a href="/download/{{ ord.docx_file }}" class="btn btn-sm btn-outline-primary me-1" title="Download Word DOCX">
+                                    <i class="bi bi-file-earmark-word me-1"></i> DOCX
+                                </a>
+                                {% if ord.pdf_file %}
+                                <a href="/download/{{ ord.pdf_file }}" class="btn btn-sm btn-outline-danger" title="Download PDF">
+                                    <i class="bi bi-file-earmark-pdf me-1"></i> PDF
+                                </a>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="7" class="text-center py-4 text-muted">
+                                <i class="bi bi-inbox fs-2 d-block mb-2"></i>
+                                ยังไม่มีประวัติการสร้างคู่มือ คลิก "สร้างคู่มือเล่มใหม่" เพื่อเริ่มต้น
+                            </td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
